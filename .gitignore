@@ -1,0 +1,11 @@
+# Warehouse-Artefakt und lokale Daten (Auslieferung via R2/rsync, nicht Repo) — ADR-0004
+warehouse.duckdb
+warehouse.duckdb.wal
+data/raw/
+data/marts/
+
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

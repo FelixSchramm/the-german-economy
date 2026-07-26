@@ -1,0 +1,23 @@
+{
+  "version": "2.0",
+  "class": "dataset",
+  "label": "HICP - annual rate of change",
+  "source": "ESTAT",
+  "updated": "2026-07-17T11:00:00+0200",
+  "value": {"0": 2.1, "1": 2.4, "3": 2.8, "4": 2.6},
+  "id": ["freq", "unit", "coicop", "geo", "time"],
+  "size": [1, 1, 1, 1, 5],
+  "dimension": {
+    "freq": {"label": "Time frequency", "category": {"index": {"M": 0}, "label": {"M": "Monthly"}}},
+    "unit": {"label": "Unit", "category": {"index": {"RCH_A": 0}, "label": {"RCH_A": "Annual rate of change"}}},
+    "coicop": {"label": "Classification", "category": {"index": {"CP00": 0}, "label": {"CP00": "All-items HICP"}}},
+    "geo": {"label": "Geopolitical entity", "category": {"index": {"DE": 0}, "label": {"DE": "Germany"}}},
+    "time": {
+      "label": "Time",
+      "category": {
+        "index": {"2025-10": 0, "2025-11": 1, "2025-12": 2, "2026-01": 3, "2026-02": 4},
+        "label": {"2025-10": "2025-10", "2025-11": "2025-11", "2025-12": "2025-12", "2026-01": "2026-01", "2026-02": "2026-02"}
+      }
+    }
+  }
+}
