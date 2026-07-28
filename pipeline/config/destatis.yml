@@ -1,0 +1,39 @@
+# Destatis-GENESIS-Tabellen fuer das Warehouse (REST, Login/Token noetig).
+#
+# WICHTIG: Die ffcsv-Struktur (Spaltennamen, Zeitdarstellung) ist je Tabelle
+# unterschiedlich und ohne Live-Abruf nicht sicher bekannt. Die Felder
+# "time_column" und "value_column" sind daher am realen ffcsv-Header zu
+# verifizieren (helloworld/logincheck + einmaliger data/table-Abruf). Ebenso die
+# Tabellen-IDs ueber find/find bestaetigen (gelegentliche Umnummerierung).
+#
+# Das Staging (stg_destatis.sql) erwartet je Reihe genau eine Beobachtung je
+# Periode. Tabellen mit mehreren Merkmalen (mehrere Auspraegungen) muessen ueber
+# GENESIS-Parameter (classifyingkey/-value) oder einen zusaetzlichen Filter auf
+# eine Reihe reduziert werden — als Folgearbeit vermerkt.
+#
+# Zugang via Umgebungsvariablen DESTATIS_USER / DESTATIS_PASS (Secrets).
+
+base_url: https://www-genesis.destatis.de/genesisWS/rest/2020/
+
+series:
+  - indicator_id: vpi_index_de
+    table: 61111-0001              # VPI, Deutschland, Monate — via find/find bestaetigen
+    time_column: Zeit              # ffcsv-Zeitspalte — am Header verifizieren
+    value_column: value           # Wertspalte — am Header verifizieren
+    indicator_name: "Verbraucherpreisindex (Deutschland)"
+    geo: DE
+    unit: "Index 2020=100"
+    adjustment: nsa
+    update_rhythm: monthly
+    description: "VPI, alle Positionen, Monatswerte (Tabelle 61111-0001)"
+
+  - indicator_id: bip_real_de
+    table: 81000-0001              # BIP/VGR — via find/find bestaetigen
+    time_column: Zeit
+    value_column: value
+    indicator_name: "Bruttoinlandsprodukt, preisbereinigt (Deutschland)"
+    geo: DE
+    unit: "Kettenindex 2020=100"
+    adjustment: sca
+    update_rhythm: quarterly
+    description: "BIP preis-, saison- und kalenderbereinigt (Tabelle 81000-0001)"

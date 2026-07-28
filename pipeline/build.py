@@ -29,6 +29,7 @@ SOURCE_LABEL = {
     "eurostat": "eurostat",
     "ezb": "ecb",
     "bundesbank": "bundesbank",
+    "destatis": "destatis",
 }
 
 #: SDMX-Quellen (gleiches Roh-/Staging-Muster, gemeinsamer Helfer).
@@ -126,6 +127,44 @@ def _load_raw_sdmx(
                 "TIME_PERIOD" AS time_period,
                 try_cast("OBS_VALUE" AS DOUBLE) AS obs_value
             FROM read_csv_auto(?, all_varchar = true)
+            """,
+            [indicator_id, _file_asof(raw_file, asof), str(raw_file)],
+        )
+
+
+def _load_raw_destatis(con: duckdb.DuckDBPyConnection, series: list[dict], asof: date) -> None:
+    """Laedt die juengste ffcsv-Rohdatei je Reihe in ``raw_destatis``.
+
+    ffcsv ist semikolon-getrennt mit deutschem Dezimalkomma. Je Reihe werden die
+    konfigurierten Spalten ``time_column`` und ``value_column`` uebernommen.
+
+    :param con: Offene DuckDB-Verbindung.
+    :param series: Reihen-Konfiguration (Liste aus ``destatis.yml``).
+    :param asof: Fallback-Abrufdatum, falls kein Dateiname vorliegt.
+    :raises FileNotFoundError: Wenn fuer eine Reihe keine Rohdatei existiert.
+    """
+    con.execute(
+        "CREATE OR REPLACE TABLE raw_destatis "
+        '(indicator_id TEXT, "asof" DATE, time_period TEXT, value DOUBLE)'
+    )
+    for entry in series:
+        indicator_id = entry["indicator_id"]
+        raw_file = latest_raw_file("destatis", indicator_id, "csv")
+        if raw_file is None:
+            raise FileNotFoundError(
+                f"Keine Rohdatei fuer '{indicator_id}'. Zuerst extrahieren: "
+                "python pipeline/run.py --source destatis"
+            )
+        # ffcsv: Semikolon-Trenner, deutsches Dezimalkomma -> Wert normalisieren.
+        con.execute(
+            f"""
+            INSERT INTO raw_destatis
+            SELECT
+                ? AS indicator_id,
+                ? AS asof,
+                "{entry['time_column']}" AS time_period,
+                try_cast(replace("{entry['value_column']}", ',', '.') AS DOUBLE) AS value
+            FROM read_csv_auto(?, delim = ';', all_varchar = true)
             """,
             [indicator_id, _file_asof(raw_file, asof), str(raw_file)],
         )
@@ -255,6 +294,11 @@ def build(source: str, config: dict, db_path: Path, asof: date | None = None) ->
             _refresh_seed(con, label, series, _sdmx_series_key)
             _run_sql_file(con, SQL_STAGING / "_sdmx_macros.sql")
             _run_sql_file(con, SQL_STAGING / f"stg_{source}.sql")
+        elif source == "destatis":
+            _load_raw_destatis(con, series, asof)
+            _refresh_seed(con, label, series, lambda entry: entry["table"])
+            _run_sql_file(con, SQL_STAGING / "_destatis_macros.sql")
+            _run_sql_file(con, SQL_STAGING / "stg_destatis.sql")
 
         # Quellenuebergreifende Tabellen aus allen vorhandenen Quellen neu bauen.
         _run_sql_file(con, SQL_MARTS / "dim_indicator.sql")

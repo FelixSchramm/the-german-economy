@@ -18,23 +18,29 @@ import requests
 USER_AGENT = "the-german-economy-pipeline/0.1 (+https://github.com/FelixSchramm/the-german-economy)"
 
 
-def http_get(
+def _request(
+    method: str,
     url: str,
-    params: dict | None = None,
     *,
-    timeout: float = 30.0,
-    retries: int = 4,
-    backoff: float = 2.0,
-    rate_limit: float = 1.0,
+    params: dict | None = None,
+    data: dict | None = None,
+    headers: dict | None = None,
+    timeout: float,
+    retries: int,
+    backoff: float,
+    rate_limit: float,
 ) -> requests.Response:
-    """HTTP-GET mit Retry/Backoff und einfacher Ratenbegrenzung.
+    """Fuehrt einen HTTP-Request mit Retry/Backoff und Ratenbegrenzung aus.
 
     Wiederholt bei Netzwerk-/5xx-Fehlern mit exponentiellem Backoff. 4xx-Fehler
     (ausser 429) werden nicht wiederholt, da sie in der Regel auf einen falschen
     Request hindeuten.
 
+    :param method: HTTP-Methode, ``GET`` oder ``POST``.
     :param url: Ziel-URL ohne Query-Parameter.
     :param params: Query-Parameter als Dictionary.
+    :param data: Formular-Body (``application/x-www-form-urlencoded``) bei POST.
+    :param headers: Zusaetzliche Header (werden mit dem User-Agent gemischt).
     :param timeout: Timeout je Versuch in Sekunden.
     :param retries: Anzahl der Wiederholungen bei transienten Fehlern.
     :param backoff: Basiswert fuer den exponentiellen Backoff in Sekunden.
@@ -42,14 +48,21 @@ def http_get(
     :return: Die erfolgreiche ``requests.Response``.
     :raises requests.HTTPError: Bei dauerhaftem oder nicht wiederholbarem Fehler.
     """
-    headers = {"User-Agent": USER_AGENT}
+    merged_headers = {"User-Agent": USER_AGENT, **(headers or {})}
     last_error: Exception | None = None
 
     for attempt in range(retries + 1):
         if rate_limit > 0:
             time.sleep(rate_limit)
         try:
-            response = requests.get(url, params=params, headers=headers, timeout=timeout)
+            response = requests.request(
+                method,
+                url,
+                params=params,
+                data=data,
+                headers=merged_headers,
+                timeout=timeout,
+            )
         except requests.RequestException as error:
             last_error = error
         else:
@@ -65,6 +78,71 @@ def http_get(
 
     assert last_error is not None
     raise last_error
+
+
+def http_get(
+    url: str,
+    params: dict | None = None,
+    *,
+    timeout: float = 30.0,
+    retries: int = 4,
+    backoff: float = 2.0,
+    rate_limit: float = 1.0,
+) -> requests.Response:
+    """HTTP-GET mit Retry/Backoff und einfacher Ratenbegrenzung.
+
+    :param url: Ziel-URL ohne Query-Parameter.
+    :param params: Query-Parameter als Dictionary.
+    :param timeout: Timeout je Versuch in Sekunden.
+    :param retries: Anzahl der Wiederholungen bei transienten Fehlern.
+    :param backoff: Basiswert fuer den exponentiellen Backoff in Sekunden.
+    :param rate_limit: Mindestpause vor dem Request in Sekunden (Ratenlimit).
+    :return: Die erfolgreiche ``requests.Response``.
+    :raises requests.HTTPError: Bei dauerhaftem oder nicht wiederholbarem Fehler.
+    """
+    return _request(
+        "GET",
+        url,
+        params=params,
+        timeout=timeout,
+        retries=retries,
+        backoff=backoff,
+        rate_limit=rate_limit,
+    )
+
+
+def http_post(
+    url: str,
+    data: dict | None = None,
+    *,
+    headers: dict | None = None,
+    timeout: float = 60.0,
+    retries: int = 4,
+    backoff: float = 2.0,
+    rate_limit: float = 1.0,
+) -> requests.Response:
+    """HTTP-POST (Formular-Body) mit Retry/Backoff und Ratenbegrenzung.
+
+    :param url: Ziel-URL.
+    :param data: Formular-Body (``application/x-www-form-urlencoded``).
+    :param headers: Zusaetzliche Header (z. B. Auth-Token).
+    :param timeout: Timeout je Versuch in Sekunden.
+    :param retries: Anzahl der Wiederholungen bei transienten Fehlern.
+    :param backoff: Basiswert fuer den exponentiellen Backoff in Sekunden.
+    :param rate_limit: Mindestpause vor dem Request in Sekunden (Ratenlimit).
+    :return: Die erfolgreiche ``requests.Response``.
+    :raises requests.HTTPError: Bei dauerhaftem oder nicht wiederholbarem Fehler.
+    """
+    return _request(
+        "POST",
+        url,
+        data=data,
+        headers=headers,
+        timeout=timeout,
+        retries=retries,
+        backoff=backoff,
+        rate_limit=rate_limit,
+    )
 
 
 def raw_path(source: str, series_key: str, asof: date, suffix: str) -> Path:

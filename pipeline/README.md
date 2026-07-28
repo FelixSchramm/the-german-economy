@@ -11,18 +11,21 @@ pipeline/
 ├── config/            # <source>.yml — welche Reihen/Tabellen (deklarativ)
 │   ├── eurostat.yml
 │   ├── ezb.yml
-│   └── bundesbank.yml
+│   ├── bundesbank.yml
+│   └── destatis.yml
 ├── extract/
-│   ├── _common.py     # http_get (Retry/Backoff/Ratenlimit), asof-Pfadhelfer
+│   ├── _common.py     # http_get/http_post (Retry/Backoff/Ratenlimit), asof-Pfad
 │   ├── _sdmx.py       # gemeinsamer SDMX-Helfer (EZB + Bundesbank)
 │   ├── eurostat.py    # Abruf + unveraenderte Roh-Ablage je Reihe
 │   ├── ezb.py         # duenne Huelle um _sdmx
-│   └── bundesbank.py  # duenne Huelle um _sdmx
+│   ├── bundesbank.py  # duenne Huelle um _sdmx
+│   └── destatis.py    # Auth-POST (ffcsv), Zugang via DESTATIS_USER/PASS
 ├── build.py           # Rohdateien -> DuckDB laden, SQL-Modelle ausfuehren
 └── run.py             # CLI-Einstieg (--source ...)
 ```
 
-Angebundene Quellen: `eurostat` (JSON-stat), `ezb` und `bundesbank` (SDMX-CSV).
+Angebundene Quellen: `eurostat` (JSON-stat), `ezb` / `bundesbank` (SDMX-CSV),
+`destatis` (ffcsv, Auth).
 
 SQL-Modelle liegen in [`../sql/`](../sql/) (`staging/` -> `marts/`).
 

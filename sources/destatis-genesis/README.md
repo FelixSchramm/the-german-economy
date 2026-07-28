@@ -55,6 +55,20 @@ Auftragseingänge, Einzelhandel, Außenhandel, Arbeitsmarkt (Erwerbstätigkeit).
 
 ## DuckDB-Anbindungsplan
 
+> **Status: umgesetzt (Extractor + Transform), Identifier live zu verifizieren**
+> (Issue #4). Code: [`pipeline/extract/destatis.py`](../../pipeline/extract/destatis.py)
+> (Auth-POST, ffcsv-Roh-Ablage), [`sql/staging/stg_destatis.sql`](../../sql/staging/stg_destatis.sql)
+> mit [`_destatis_macros.sql`](../../sql/staging/_destatis_macros.sql) (ISO- und
+> deutsche Perioden-Labels). Reihen: [`pipeline/config/destatis.yml`](../../pipeline/config/destatis.yml).
+> Zugang via Secrets `DESTATIS_USER` / `DESTATIS_PASS`.
+>
+> **Offen (ohne Live-Zugriff nicht sicher):** die exakten ffcsv-Spaltennamen
+> (`time_column` / `value_column`), die Zeitdarstellung je Tabelle und die
+> Tabellen-IDs (`find/find`). In der Config als „verifizieren" markiert.
+> Mehr-Merkmal-Tabellen brauchen zusaetzlich einen Filter auf eine Reihe
+> (Folgearbeit). Der Transform (Semikolon/Dezimalkomma, Perioden-Normalisierung)
+> ist offline gegen Fixtures getestet.
+
 Siehe [`ARCHITECTURE.md`](../../ARCHITECTURE.md). Konkret:
 
 1. **Secrets:** Destatis-Zugangsdaten als GitHub Actions Secret

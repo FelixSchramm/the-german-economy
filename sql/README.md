@@ -14,6 +14,8 @@ Die Transform-Schicht des Warehouses. Ausgefuehrt von
 | `staging/stg_eurostat.sql` | `stg_eurostat` | JSON-stat-Wuerfel zu langem Format auffalten, `freq`/`time_period` ableiten |
 | `staging/stg_ezb.sql` | `stg_ezb` | EZB-SDMX-CSV in das Ziel-Schema (nutzt SDMX-Makros) |
 | `staging/stg_bundesbank.sql` | `stg_bundesbank` | Bundesbank-SDMX-CSV in das Ziel-Schema (nutzt SDMX-Makros) |
+| `staging/_destatis_macros.sql` | Makros | Destatis-Perioden (ISO + deutsche Labels) zu `freq`/`DATE` |
+| `staging/stg_destatis.sql` | `stg_destatis` | Destatis-ffcsv in das Ziel-Schema (nutzt Destatis-Makros) |
 | `marts/dim_indicator.sql` | `dim_indicator` | Indikator-Metadaten je `indicator_id` (aus `seed_indicator`) |
 | `marts/mart_indicators.sql` | `mart_indicators` | quellenuebergreifende Zeitreihen (aus View `stg_all`), letzter Stand je Periode |
 
