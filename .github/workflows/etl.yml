@@ -1,0 +1,83 @@
+# ETL-Orchestrierung ueber GitHub Actions (ADR-0004).
+#
+# Ablauf je Lauf: uv sync -> Build je Quelle (inkl. Qualitaetspruefung, die den
+# Lauf bei Verletzung abbricht) -> Parquet-Export -> optional R2-Upload und
+# rsync/Symlink-Swap auf den VPS. Die Deploy-Schritte laufen nur, wenn die
+# entsprechenden Secrets gesetzt sind.
+#
+# Quellen ohne Auth (eurostat, ezb, bundesbank, ifo, zew) laufen immer;
+# Auth-Quellen (destatis, ba) nur, wenn ihre Secrets vorhanden sind.
+
+name: etl
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    # Monatlich am 3. um 05:00 UTC (grosszuegig nach den Monatsveroeffentlichungen).
+    - cron: "0 5 3 * *"
+
+concurrency:
+  group: etl
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    env:
+      DESTATIS_USER: ${{ secrets.DESTATIS_USER }}
+      DESTATIS_PASS: ${{ secrets.DESTATIS_PASS }}
+      BA_API_KEY: ${{ secrets.BA_API_KEY }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+      R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+      SSH_DEPLOY_KEY: ${{ secrets.SSH_DEPLOY_KEY }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Sync dependencies
+        run: uv sync
+
+      - name: Build (offene Quellen)
+        run: |
+          for src in eurostat ezb bundesbank ifo zew; do
+            uv run python pipeline/run.py --source "$src"
+          done
+
+      - name: Build Destatis (nur mit Secret)
+        if: ${{ env.DESTATIS_USER != '' }}
+        run: uv run python pipeline/run.py --source destatis
+
+      - name: Build BA (nur mit Secret)
+        if: ${{ env.BA_API_KEY != '' }}
+        run: uv run python pipeline/run.py --source ba
+
+      - name: Upload Parquet nach R2 (nur mit Secret)
+        if: ${{ env.R2_ACCESS_KEY_ID != '' }}
+        run: |
+          uv run --with awscli aws s3 sync data/marts "s3://${R2_BUCKET}/marts" \
+            --endpoint-url "${R2_ENDPOINT}"
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
+      - name: Deploy DuckDB auf VPS (rsync + Symlink-Swap, nur mit Secret)
+        if: ${{ env.SSH_DEPLOY_KEY != '' }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "${SSH_DEPLOY_KEY}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "${DEPLOY_HOST#*@}" >> ~/.ssh/known_hosts 2>/dev/null
+          STAMP=$(date -u +%Y%m%d%H%M%S)
+          # Neue Datei unter versioniertem Namen hochladen ...
+          rsync -e "ssh -i ~/.ssh/deploy_key" warehouse.duckdb \
+            "${DEPLOY_HOST}:${DEPLOY_PATH}/warehouse.${STAMP}.duckdb"
+          # ... dann atomar den Symlink umlegen und die API neu laden.
+          ssh -i ~/.ssh/deploy_key "${DEPLOY_HOST}" \
+            "ln -sfn ${DEPLOY_PATH}/warehouse.${STAMP}.duckdb ${DEPLOY_PATH}/warehouse.duckdb \
+             && cd ${DEPLOY_PATH}/.. && docker compose up -d --no-deps api"
