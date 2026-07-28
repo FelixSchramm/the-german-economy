@@ -30,6 +30,7 @@ SOURCE_LABEL = {
     "ezb": "ecb",
     "bundesbank": "bundesbank",
     "destatis": "destatis",
+    "ba": "ba",
 }
 
 #: SDMX-Quellen (gleiches Roh-/Staging-Muster, gemeinsamer Helfer).
@@ -170,6 +171,47 @@ def _load_raw_destatis(con: duckdb.DuckDBPyConnection, series: list[dict], asof:
         )
 
 
+def _load_raw_ba(con: duckdb.DuckDBPyConnection, series: list[dict], asof: date) -> None:
+    """Laedt die juengste JSON-Rohdatei je BA-Produkt in ``raw_ba``.
+
+    Je Reihe wird das Beobachtungs-Array unter ``records_path`` entfaltet und
+    ``time_key`` / ``value_key`` je Objekt uebernommen.
+
+    :param con: Offene DuckDB-Verbindung.
+    :param series: Reihen-Konfiguration (Liste aus ``ba.yml``).
+    :param asof: Fallback-Abrufdatum, falls kein Dateiname vorliegt.
+    :raises FileNotFoundError: Wenn fuer eine Reihe keine Rohdatei existiert.
+    """
+    con.execute(
+        "CREATE OR REPLACE TABLE raw_ba "
+        '(indicator_id TEXT, "asof" DATE, time_period TEXT, value DOUBLE)'
+    )
+    for entry in series:
+        indicator_id = entry["indicator_id"]
+        raw_file = latest_raw_file("ba", indicator_id, "json")
+        if raw_file is None:
+            raise FileNotFoundError(
+                f"Keine Rohdatei fuer '{indicator_id}'. Zuerst extrahieren: "
+                "python pipeline/run.py --source ba"
+            )
+        con.execute(
+            f"""
+            INSERT INTO raw_ba
+            WITH recs AS (
+                SELECT unnest(cast(json_extract(content, '{entry['records_path']}') AS JSON[])) AS rec
+                FROM read_text(?)
+            )
+            SELECT
+                ? AS indicator_id,
+                ? AS asof,
+                json_extract_string(rec, '$.{entry['time_key']}') AS time_period,
+                try_cast(json_extract_string(rec, '$.{entry['value_key']}') AS DOUBLE) AS value
+            FROM recs
+            """,
+            [str(raw_file), indicator_id, _file_asof(raw_file, asof)],
+        )
+
+
 def _ensure_seed_table(con: duckdb.DuckDBPyConnection) -> None:
     """Legt die persistente Seed-Tabelle ``seed_indicator`` an, falls noetig.
 
@@ -299,6 +341,12 @@ def build(source: str, config: dict, db_path: Path, asof: date | None = None) ->
             _refresh_seed(con, label, series, lambda entry: entry["table"])
             _run_sql_file(con, SQL_STAGING / "_destatis_macros.sql")
             _run_sql_file(con, SQL_STAGING / "stg_destatis.sql")
+        elif source == "ba":
+            _load_raw_ba(con, series, asof)
+            _refresh_seed(con, label, series, lambda entry: entry["url"])
+            # BA nutzt die geteilten deutschen Perioden-Makros (ISO + Labels).
+            _run_sql_file(con, SQL_STAGING / "_destatis_macros.sql")
+            _run_sql_file(con, SQL_STAGING / "stg_ba.sql")
 
         # Quellenuebergreifende Tabellen aus allen vorhandenen Quellen neu bauen.
         _run_sql_file(con, SQL_MARTS / "dim_indicator.sql")

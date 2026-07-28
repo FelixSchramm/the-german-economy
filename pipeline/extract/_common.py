@@ -84,6 +84,7 @@ def http_get(
     url: str,
     params: dict | None = None,
     *,
+    headers: dict | None = None,
     timeout: float = 30.0,
     retries: int = 4,
     backoff: float = 2.0,
@@ -93,6 +94,7 @@ def http_get(
 
     :param url: Ziel-URL ohne Query-Parameter.
     :param params: Query-Parameter als Dictionary.
+    :param headers: Zusaetzliche Header (z. B. API-Key).
     :param timeout: Timeout je Versuch in Sekunden.
     :param retries: Anzahl der Wiederholungen bei transienten Fehlern.
     :param backoff: Basiswert fuer den exponentiellen Backoff in Sekunden.
@@ -104,6 +106,7 @@ def http_get(
         "GET",
         url,
         params=params,
+        headers=headers,
         timeout=timeout,
         retries=retries,
         backoff=backoff,

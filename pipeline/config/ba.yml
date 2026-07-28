@@ -1,0 +1,27 @@
+# Bundesagentur-fuer-Arbeit-Produkte fuer das Warehouse (API seit 12/2025).
+#
+# WICHTIG: Die API ist jung; Endpunkt-URLs, Auth-Header und JSON-Antwortstruktur
+# sind ohne Live-Zugriff nicht gesichert. "url", "api_key_header", "records_path",
+# "time_key" und "value_key" sind an der API-Doku bzw. einem Prototyp-Abruf zu
+# verifizieren. Empfehlung (Issue #5): zuerst ALO prototypen, dann weitere.
+#
+# Auth via Umgebungsvariable BA_API_KEY (GitHub Actions Secret). Fallback ohne
+# API: Zeitreihen-XLSX (siehe sources/bundesagentur-fuer-arbeit/README.md).
+#
+# records_path: JSON-Pfad zum Array der Beobachtungen (DuckDB json_extract).
+# time_key/value_key: Feldnamen je Beobachtung.
+
+api_key_header: X-API-Key
+
+series:
+  - indicator_id: alo_quote_de
+    url: https://example-ba-api.invalid/alo/zeitreihe   # verifizieren (API-ALO-Doku)
+    records_path: "$.data"
+    time_key: monat
+    value_key: quote
+    indicator_name: "Arbeitslosenquote (Bund, BA)"
+    geo: DE
+    unit: "%"
+    adjustment: nsa
+    update_rhythm: monthly
+    description: "Arbeitslosenquote nach nationaler Definition, Bund (Prototyp ALO)"
