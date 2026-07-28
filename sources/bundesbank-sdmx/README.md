@@ -44,6 +44,16 @@ Konkrete Keys über das Statistikportal / die Metadaten-Endpunkte ermitteln.
 
 ## DuckDB-Anbindungsplan
 
+> **Status: umgesetzt** (Issue #3). Code:
+> [`pipeline/extract/bundesbank.py`](../../pipeline/extract/bundesbank.py) (duenne
+> Huelle um den gemeinsamen [`_sdmx.py`](../../pipeline/extract/_sdmx.py)),
+> [`sql/staging/stg_bundesbank.sql`](../../sql/staging/stg_bundesbank.sql). Reihen:
+> [`pipeline/config/bundesbank.yml`](../../pipeline/config/bundesbank.yml).
+> **Hinweis:** Aktiv sind nur die dokumentierten Wechselkurs-Keys (BBEX3). Zins-
+> (BBSIS) und Zahlungsbilanzreihen (BBDB2) haben "diverse" Keys, die ohne
+> Live-Zugriff nicht verifizierbar waren — sie sind in der Config als TODO
+> vermerkt und vor Aktivierung am Statistikportal zu bestaetigen.
+
 Siehe [`ARCHITECTURE.md`](../../ARCHITECTURE.md). Konkret:
 
 1. **Extract** `pipeline/extract/bundesbank.py`: je `(flowRef, key)` aus

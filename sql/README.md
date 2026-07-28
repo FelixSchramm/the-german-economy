@@ -10,9 +10,16 @@ Die Transform-Schicht des Warehouses. Ausgefuehrt von
 
 | Datei | Ergebnis | Zweck |
 |-------|----------|-------|
+| `staging/_sdmx_macros.sql` | Makros | `sdmx_period_to_freq` / `sdmx_period_to_date` (gemeinsam fuer EZB + Bundesbank) |
 | `staging/stg_eurostat.sql` | `stg_eurostat` | JSON-stat-Wuerfel zu langem Format auffalten, `freq`/`time_period` ableiten |
+| `staging/stg_ezb.sql` | `stg_ezb` | EZB-SDMX-CSV in das Ziel-Schema (nutzt SDMX-Makros) |
+| `staging/stg_bundesbank.sql` | `stg_bundesbank` | Bundesbank-SDMX-CSV in das Ziel-Schema (nutzt SDMX-Makros) |
 | `marts/dim_indicator.sql` | `dim_indicator` | Indikator-Metadaten je `indicator_id` (aus `seed_indicator`) |
-| `marts/mart_indicators.sql` | `mart_indicators` | quellenuebergreifende Zeitreihen im Ziel-Schema, letzter Stand je Periode |
+| `marts/mart_indicators.sql` | `mart_indicators` | quellenuebergreifende Zeitreihen (aus View `stg_all`), letzter Stand je Periode |
+
+Die View `stg_all` (UNION ALL ueber alle vorhandenen `stg_*`-Tabellen) wird von
+`build.py` dynamisch erzeugt, damit der Mart beim Hinzufuegen einer Quelle nicht
+angepasst werden muss.
 
 ## Ziel-Schema `mart_indicators`
 
@@ -27,12 +34,13 @@ Vintages erhalten.
 
 ## Weitere Quellen anbinden
 
-1. `staging/stg_<source>.sql` erstellen, das in das Ziel-Schema von
-   `mart_indicators` mappt (`indicator_id`, `freq`, `time_period`, `value`,
-   `asof`).
-2. In `marts/mart_indicators.sql` per `UNION ALL` anfuegen.
-3. Metadaten der Reihen in `seed_indicator` bereitstellen (aus der jeweiligen
-   `pipeline/config/<source>.yml`).
+1. `staging/stg_<source>.sql` erstellen, das genau die Spalten `indicator_id`,
+   `freq`, `time_period`, `value`, `asof` liefert.
+2. Metadaten der Reihen in `seed_indicator` bereitstellen (aus der jeweiligen
+   `pipeline/config/<source>.yml`; `build.py` uebernimmt das).
+
+Der Mart muss **nicht** angepasst werden: `stg_all` nimmt die neue
+`stg_<source>`-Tabelle automatisch auf.
 
 ## Hinweis zu Spaltennamen
 

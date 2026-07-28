@@ -53,7 +53,7 @@ def built_warehouse(tmp_path, monkeypatch):
     shutil.copy(FIXTURES / "eurostat" / "hicp_manr_de" / "2026-07-26.json", raw_dir)
 
     db_path = tmp_path / "warehouse.duckdb"
-    build_module.build(CONFIG, db_path, asof=date(2026, 7, 26))
+    build_module.build("eurostat", CONFIG, db_path, asof=date(2026, 7, 26))
     return db_path
 
 
@@ -79,7 +79,7 @@ def test_mart_has_expected_rows(built_warehouse):
 
 def test_build_is_idempotent(built_warehouse):
     """Ein zweiter Build erzeugt dieselbe Zeilenzahl (idempotent)."""
-    build_module.build(CONFIG, built_warehouse, asof=date(2026, 7, 26))
+    build_module.build("eurostat", CONFIG, built_warehouse, asof=date(2026, 7, 26))
     con = duckdb.connect(str(built_warehouse))
     count = con.execute("SELECT count(*) FROM mart_indicators").fetchone()[0]
     con.close()

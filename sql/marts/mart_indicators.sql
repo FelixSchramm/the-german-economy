@@ -1,24 +1,13 @@
 -- Mart: quellenuebergreifende, analysebereite Zeitreihen im langen Format.
 --
--- Fuehrt die Staging-Tabellen aller Quellen zusammen und reichert sie mit den
--- Metadaten aus dim_indicator an. Bei Revisionen zeigt der Mart standardmaessig
--- den letzten Stand je (indicator_id, time_period) (hoechstes asof).
+-- Liest die View stg_all (von build.py als UNION ALL ueber alle vorhandenen
+-- stg_*-Tabellen erzeugt) und reichert sie mit den Metadaten aus dim_indicator
+-- an. Bei Revisionen zeigt der Mart den letzten Stand je (indicator_id,
+-- time_period) (hoechstes asof).
 --
--- Eingang: stg_eurostat (weitere stg_* je Quelle spaeter per UNION ALL), dim_indicator.
+-- Eingang: stg_all (indicator_id, freq, time_period, value, asof), dim_indicator.
 
 CREATE OR REPLACE TABLE mart_indicators AS
-WITH staged AS (
-    SELECT
-        indicator_id,
-        freq,
-        time_period,
-        value,
-        "asof"
-    FROM stg_eurostat
-    -- Weitere Quellen anfuegen, sobald ihre Staging-Modelle existieren:
-    -- UNION ALL SELECT ... FROM stg_ezb
-)
-
 SELECT
     dim.source,
     staged.indicator_id,
@@ -31,7 +20,7 @@ SELECT
     dim.adjustment,
     staged."asof",
     dim.source_series_key
-FROM staged
+FROM stg_all AS staged
 INNER JOIN dim_indicator AS dim
     ON staged.indicator_id = dim.indicator_id
 -- Bei mehreren Vintages nur den juengsten Stand je Periode behalten.

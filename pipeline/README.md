@@ -9,13 +9,20 @@ Extract- und Load/Transform-Schicht der Datenpipeline. Zielarchitektur:
 ```
 pipeline/
 ├── config/            # <source>.yml — welche Reihen/Tabellen (deklarativ)
-│   └── eurostat.yml
+│   ├── eurostat.yml
+│   ├── ezb.yml
+│   └── bundesbank.yml
 ├── extract/
 │   ├── _common.py     # http_get (Retry/Backoff/Ratenlimit), asof-Pfadhelfer
-│   └── eurostat.py    # Abruf + unveraenderte Roh-Ablage je Reihe
+│   ├── _sdmx.py       # gemeinsamer SDMX-Helfer (EZB + Bundesbank)
+│   ├── eurostat.py    # Abruf + unveraenderte Roh-Ablage je Reihe
+│   ├── ezb.py         # duenne Huelle um _sdmx
+│   └── bundesbank.py  # duenne Huelle um _sdmx
 ├── build.py           # Rohdateien -> DuckDB laden, SQL-Modelle ausfuehren
 └── run.py             # CLI-Einstieg (--source ...)
 ```
+
+Angebundene Quellen: `eurostat` (JSON-stat), `ezb` und `bundesbank` (SDMX-CSV).
 
 SQL-Modelle liegen in [`../sql/`](../sql/) (`staging/` -> `marts/`).
 
@@ -24,17 +31,24 @@ SQL-Modelle liegen in [`../sql/`](../sql/) (`staging/` -> `marts/`).
 ```bash
 # Extract + Build (benoetigt Netzzugriff auf die Quelle):
 uv run python pipeline/run.py --source eurostat
+uv run python pipeline/run.py --source ezb
+uv run python pipeline/run.py --source bundesbank
 
 # Nur Build aus bereits abgelegten Rohdateien (offline):
-uv run python pipeline/run.py --source eurostat --no-extract
+uv run python pipeline/run.py --source ezb --no-extract
 
 # Nur Extract:
-uv run python pipeline/run.py --source eurostat --no-build
+uv run python pipeline/run.py --source ezb --no-build
 ```
 
-Ergebnis ist `warehouse.duckdb` mit den Tabellen `raw_eurostat`, `stg_eurostat`,
+Ergebnis ist `warehouse.duckdb` mit `raw_<source>`, `stg_<source>`,
 `dim_indicator` und `mart_indicators`. Die Datei ist gitignored (Auslieferung via
 rsync/R2, siehe ADR-0004).
+
+Ein Lauf aktualisiert **eine** Quelle, baut aber `dim_indicator` und
+`mart_indicators` aus allen bereits vorhandenen Quellen neu (inkrementell). Die
+quellenuebergreifende View `stg_all` wird dabei dynamisch ueber alle vorhandenen
+`stg_*`-Tabellen erzeugt — neue Quellen brauchen keine Aenderung am Mart.
 
 ## Datenfluss (Beispiel Eurostat)
 

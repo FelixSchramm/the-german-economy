@@ -42,6 +42,14 @@ Leitzinsen, Geldmengen, Wechselkurse, Referenzzinsen.
 
 ## DuckDB-Anbindungsplan
 
+> **Status: umgesetzt** (Issue #2). Code:
+> [`pipeline/extract/ezb.py`](../../pipeline/extract/ezb.py) (duenne Huelle um den
+> gemeinsamen [`_sdmx.py`](../../pipeline/extract/_sdmx.py)),
+> [`sql/staging/stg_ezb.sql`](../../sql/staging/stg_ezb.sql). Reihen:
+> [`pipeline/config/ezb.yml`](../../pipeline/config/ezb.yml). Rohablage unter
+> `data/raw/ezb/<indicator_id>/<asof>.csv`. Periodennormalisierung (D/M/Q/A) ueber
+> die gemeinsamen SDMX-Makros.
+
 Siehe [`ARCHITECTURE.md`](../../ARCHITECTURE.md). Konkret:
 
 1. **Extract** `pipeline/extract/ezb.py`: je `(flowRef, key)` aus `config/ezb.yml`
