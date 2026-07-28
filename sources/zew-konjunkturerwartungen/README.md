@@ -36,6 +36,18 @@ Dezember 1991.
 
 ## DuckDB-Anbindungsplan
 
+> **Status: umgesetzt (Extractor + Transform), Scraper + XLSX-Layout live zu
+> verifizieren** (Issue #7). Code: [`pipeline/extract/zew.py`](../../pipeline/extract/zew.py)
+> (scrapt den XLSX-Link von der Themenseite, mit klarer Fehlermeldung bei
+> Layout-Aenderung), [`sql/staging/stg_zew.sql`](../../sql/staging/stg_zew.sql).
+> Reihen: [`pipeline/config/zew.yml`](../../pipeline/config/zew.yml). XLSX-Lesen
+> via openpyxl.
+>
+> **Offen (ohne Originaldatei/Live-Seite nicht gesichert):** das Link-Muster der
+> Themenseite (Scraper nimmt den ersten `.xlsx`-Link) sowie `sheet`,
+> `first_data_row`, `time_col`, `value_col`. IWH-Spiegel als sekundaere Quelle
+> vorgesehen. Link-Extraktion und Transform sind offline gegen Fixtures getestet.
+
 Siehe [`ARCHITECTURE.md`](../../ARCHITECTURE.md). Konkret:
 
 1. **Extract** `pipeline/extract/zew.py`: Themenseite laden, den aktuellen

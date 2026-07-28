@@ -17,6 +17,8 @@ Die Transform-Schicht des Warehouses. Ausgefuehrt von
 | `staging/_destatis_macros.sql` | Makros | Destatis-Perioden (ISO + deutsche Labels) zu `freq`/`DATE` |
 | `staging/stg_destatis.sql` | `stg_destatis` | Destatis-ffcsv in das Ziel-Schema (nutzt Destatis-Makros) |
 | `staging/stg_ba.sql` | `stg_ba` | BA-JSON-Beobachtungen in das Ziel-Schema (nutzt geteilte Perioden-Makros) |
+| `staging/stg_ifo.sql` | `stg_ifo` | ifo-XLSX-Reihen in das Ziel-Schema (nutzt geteilte Perioden-Makros) |
+| `staging/stg_zew.sql` | `stg_zew` | ZEW-XLSX-Reihen in das Ziel-Schema (nutzt geteilte Perioden-Makros) |
 | `marts/dim_indicator.sql` | `dim_indicator` | Indikator-Metadaten je `indicator_id` (aus `seed_indicator`) |
 | `marts/mart_indicators.sql` | `mart_indicators` | quellenuebergreifende Zeitreihen (aus View `stg_all`), letzter Stand je Periode |
 

@@ -13,10 +13,12 @@ Alle SQL-Modelle sind idempotent (``CREATE OR REPLACE``); Re-Runs sind gefahrlos
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import duckdb
+from openpyxl import load_workbook
+from openpyxl.utils import column_index_from_string
 
 from pipeline.extract._common import latest_raw_file
 
@@ -31,10 +33,15 @@ SOURCE_LABEL = {
     "bundesbank": "bundesbank",
     "destatis": "destatis",
     "ba": "ba",
+    "ifo": "ifo",
+    "zew": "zew",
 }
 
 #: SDMX-Quellen (gleiches Roh-/Staging-Muster, gemeinsamer Helfer).
 SDMX_SOURCES = {"ezb", "bundesbank"}
+
+#: XLSX-Quellen (openpyxl-Loader, gemeinsame deutsche Perioden-Makros).
+XLSX_SOURCES = {"ifo", "zew"}
 
 
 def _assert_only_time_varies(indicator_id: str, raw: dict) -> None:
@@ -212,6 +219,104 @@ def _load_raw_ba(con: duckdb.DuckDBPyConnection, series: list[dict], asof: date)
         )
 
 
+def _cell_to_value(cell) -> float | None:
+    """Wandelt einen XLSX-Zellwert in eine Gleitkommazahl (oder ``None``).
+
+    :param cell: Zellwert aus openpyxl (Zahl, String oder ``None``).
+    :return: Wert als ``float`` oder ``None`` bei leer/nicht parsebar.
+    """
+    if cell is None or cell == "":
+        return None
+    if isinstance(cell, (int, float)):
+        return float(cell)
+    try:
+        return float(str(cell).replace(",", "."))
+    except ValueError:
+        return None
+
+
+def _cell_to_period(cell) -> str | None:
+    """Wandelt einen XLSX-Zeitzellwert in ein Perioden-Label (monatlich).
+
+    Datumszellen werden auf ``YYYY-MM`` gebracht (die XLSX-Quellen sind
+    monatlich); Strings werden unveraendert weitergereicht.
+
+    :param cell: Zellwert aus openpyxl.
+    :return: Perioden-Label oder ``None`` bei leer.
+    """
+    if cell is None or cell == "":
+        return None
+    if isinstance(cell, datetime):
+        return cell.strftime("%Y-%m")
+    return str(cell).strip()
+
+
+def _read_xlsx_series(
+    path: Path, sheet: str | None, first_data_row: int, time_col: str, value_col: str
+) -> list[tuple[str, float | None]]:
+    """Liest (Periode, Wert)-Paare aus einer XLSX-Reihe.
+
+    :param path: Pfad zur XLSX-Datei.
+    :param sheet: Blattname oder ``None`` fuer das aktive Blatt.
+    :param first_data_row: Erste Datenzeile (1-basiert).
+    :param time_col: Spaltenbuchstabe der Zeitspalte, z. B. ``A``.
+    :param value_col: Spaltenbuchstabe der Wertspalte, z. B. ``B``.
+    :return: Liste aus ``(period_label, value)``; Zeilen ohne Periode entfallen.
+    """
+    workbook = load_workbook(path, read_only=True, data_only=True)
+    worksheet = workbook[sheet] if sheet else workbook.active
+    time_idx = column_index_from_string(time_col) - 1
+    value_idx = column_index_from_string(value_col) - 1
+
+    rows: list[tuple[str, float | None]] = []
+    for row in worksheet.iter_rows(min_row=first_data_row, values_only=True):
+        if time_idx >= len(row) or value_idx >= len(row):
+            continue
+        period = _cell_to_period(row[time_idx])
+        if period is None:
+            continue
+        rows.append((period, _cell_to_value(row[value_idx])))
+    workbook.close()
+    return rows
+
+
+def _load_raw_xlsx(con: duckdb.DuckDBPyConnection, source: str, config: dict, asof: date) -> None:
+    """Laedt die juengste XLSX je Reihe in ``raw_<source>`` (openpyxl).
+
+    Blatt, erste Datenzeile und Zeitspalte sind quellenweit konfiguriert
+    (Top-Level), die Wertspalte je Reihe.
+
+    :param con: Offene DuckDB-Verbindung.
+    :param source: Quellenkuerzel, z. B. ``ifo`` oder ``zew``.
+    :param config: Geladene Konfiguration der Quelle.
+    :param asof: Fallback-Abrufdatum, falls kein Dateiname vorliegt.
+    :raises FileNotFoundError: Wenn fuer eine Reihe keine Rohdatei existiert.
+    """
+    table = f"raw_{source}"
+    con.execute(
+        f"CREATE OR REPLACE TABLE {table} "
+        '(indicator_id TEXT, "asof" DATE, time_period TEXT, value DOUBLE)'
+    )
+    sheet = config.get("sheet")
+    first_data_row = config["first_data_row"]
+    time_col = config["time_col"]
+
+    for entry in config["series"]:
+        indicator_id = entry["indicator_id"]
+        raw_file = latest_raw_file(source, indicator_id, "xlsx")
+        if raw_file is None:
+            raise FileNotFoundError(
+                f"Keine Rohdatei fuer '{indicator_id}'. Zuerst extrahieren: "
+                f"python pipeline/run.py --source {source}"
+            )
+        file_asof = _file_asof(raw_file, asof)
+        pairs = _read_xlsx_series(raw_file, sheet, first_data_row, time_col, entry["value_col"])
+        con.executemany(
+            f"INSERT INTO {table} VALUES (?, ?, ?, ?)",
+            [[indicator_id, file_asof, period, value] for period, value in pairs],
+        )
+
+
 def _ensure_seed_table(con: duckdb.DuckDBPyConnection) -> None:
     """Legt die persistente Seed-Tabelle ``seed_indicator`` an, falls noetig.
 
@@ -347,6 +452,13 @@ def build(source: str, config: dict, db_path: Path, asof: date | None = None) ->
             # BA nutzt die geteilten deutschen Perioden-Makros (ISO + Labels).
             _run_sql_file(con, SQL_STAGING / "_destatis_macros.sql")
             _run_sql_file(con, SQL_STAGING / "stg_ba.sql")
+        elif source in XLSX_SOURCES:
+            _load_raw_xlsx(con, source, config, asof)
+            sheet_name = config.get("sheet") or "Sheet1"
+            _refresh_seed(con, label, series, lambda entry: f"{sheet_name}!{entry['value_col']}")
+            # XLSX-Quellen nutzen die geteilten deutschen Perioden-Makros.
+            _run_sql_file(con, SQL_STAGING / "_destatis_macros.sql")
+            _run_sql_file(con, SQL_STAGING / f"stg_{source}.sql")
 
         # Quellenuebergreifende Tabellen aus allen vorhandenen Quellen neu bauen.
         _run_sql_file(con, SQL_MARTS / "dim_indicator.sql")

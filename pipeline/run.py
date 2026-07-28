@@ -24,7 +24,16 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from pipeline import build as build_module  # noqa: E402
-from pipeline.extract import _sdmx, ba, bundesbank, destatis, eurostat, ezb  # noqa: E402
+from pipeline.extract import (  # noqa: E402
+    _sdmx,
+    ba,
+    bundesbank,
+    destatis,
+    eurostat,
+    ezb,
+    ifo,
+    zew,
+)
 
 CONFIG_DIR = REPO_ROOT / "pipeline" / "config"
 
@@ -35,6 +44,8 @@ SOURCES = {
     "bundesbank": (bundesbank.extract, _sdmx.load_config),
     "destatis": (destatis.extract, destatis.load_config),
     "ba": (ba.extract, ba.load_config),
+    "ifo": (ifo.extract, ifo.load_config),
+    "zew": (zew.extract, zew.load_config),
 }
 
 
