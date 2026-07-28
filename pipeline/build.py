@@ -412,14 +412,89 @@ def _run_sql_file(con: duckdb.DuckDBPyConnection, path: Path) -> None:
     con.execute(path.read_text(encoding="utf-8"))
 
 
-def build(source: str, config: dict, db_path: Path, asof: date | None = None) -> None:
+class QualityCheckError(RuntimeError):
+    """Signalisiert eine verletzte Qualitaetspruefung; der Lauf bricht ab."""
+
+
+def run_quality_checks(con: duckdb.DuckDBPyConnection) -> None:
+    """Prueft ``mart_indicators`` auf Integritaet (vgl. ADR-0002).
+
+    Bricht den Lauf bei Verletzung ab, statt stillschweigend fehlerhafte Daten
+    auszuliefern. Geprueft werden: leerer Mart, NULL in Schluessel-/Zeitspalten,
+    ungueltige Frequenz und doppelte ``(indicator_id, time_period)``.
+
+    :param con: Offene DuckDB-Verbindung.
+    :raises QualityCheckError: Wenn mindestens eine Pruefung fehlschlaegt.
+    """
+    problems: list[str] = []
+
+    total = con.execute("SELECT count(*) FROM mart_indicators").fetchone()[0]
+    if total == 0:
+        raise QualityCheckError("mart_indicators ist leer.")
+
+    null_keys = con.execute(
+        "SELECT count(*) FROM mart_indicators "
+        "WHERE indicator_id IS NULL OR time_period IS NULL OR freq IS NULL"
+    ).fetchone()[0]
+    if null_keys:
+        problems.append(f"{null_keys} Zeile(n) mit NULL in indicator_id/time_period/freq")
+
+    bad_freq = con.execute(
+        "SELECT count(*) FROM mart_indicators WHERE freq NOT IN ('D', 'M', 'Q', 'A')"
+    ).fetchone()[0]
+    if bad_freq:
+        problems.append(f"{bad_freq} Zeile(n) mit ungueltiger freq")
+
+    duplicates = con.execute(
+        "SELECT count(*) FROM ("
+        "  SELECT indicator_id, time_period FROM mart_indicators "
+        "  GROUP BY indicator_id, time_period HAVING count(*) > 1"
+        ")"
+    ).fetchone()[0]
+    if duplicates:
+        problems.append(f"{duplicates} doppelte (indicator_id, time_period)")
+
+    orphans = con.execute("SELECT count(*) FROM mart_indicators WHERE source IS NULL").fetchone()[0]
+    if orphans:
+        problems.append(f"{orphans} Zeile(n) ohne Metadaten (kein dim_indicator-Treffer)")
+
+    if problems:
+        raise QualityCheckError("Qualitaetspruefung fehlgeschlagen: " + "; ".join(problems))
+
+
+def export_marts(con: duckdb.DuckDBPyConnection, out_dir: Path) -> None:
+    """Exportiert die Marts als Parquet (portables Archiv, spaeter -> R2).
+
+    :param con: Offene DuckDB-Verbindung.
+    :param out_dir: Zielverzeichnis fuer die Parquet-Dateien.
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for table in ("mart_indicators", "dim_indicator"):
+        target = out_dir / f"{table}.parquet"
+        con.execute(f"COPY {table} TO '{target}' (FORMAT parquet)")
+
+
+def build(
+    source: str,
+    config: dict,
+    db_path: Path,
+    asof: date | None = None,
+    *,
+    export_dir: Path | None = None,
+) -> None:
     """Baut/aktualisiert das Warehouse fuer eine Quelle.
+
+    Am Ende laufen die Qualitaetspruefungen (Abbruch bei Verletzung, ADR-0002)
+    und ein Parquet-Export der Marts.
 
     :param source: Quellenkuerzel, z. B. ``eurostat``, ``ezb``, ``bundesbank``.
     :param config: Geladene Konfiguration der Quelle (``series`` u. a.).
     :param db_path: Zielpfad der ``warehouse.duckdb``.
     :param asof: Fallback-Abrufdatum, falls Dateinamen keins liefern.
+    :param export_dir: Zielverzeichnis fuer den Parquet-Export (Standard
+        ``data/marts``).
     :raises ValueError: Bei unbekannter Quelle.
+    :raises QualityCheckError: Wenn eine Qualitaetspruefung fehlschlaegt.
     """
     asof = asof or date.today()
     series = config["series"]
@@ -464,5 +539,9 @@ def build(source: str, config: dict, db_path: Path, asof: date | None = None) ->
         _run_sql_file(con, SQL_MARTS / "dim_indicator.sql")
         _create_stg_all_view(con)
         _run_sql_file(con, SQL_MARTS / "mart_indicators.sql")
+
+        # Qualitaetspruefungen (Abbruch bei Verletzung) + Parquet-Archiv.
+        run_quality_checks(con)
+        export_marts(con, export_dir or Path("data") / "marts")
     finally:
         con.close()
