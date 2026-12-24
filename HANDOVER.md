@@ -1,7 +1,7 @@
 ---
-next_role: REVIEWER
-current_issue: 13
-current_pr: 21
+next_role: WORKER
+current_issue: 14
+current_pr: null
 integration_branch: agents/warehouse-review
 issues: [10, 11, 12, 13, 14]
 ---
@@ -16,14 +16,15 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 - Issue **#10**: merged via PR #15 (`check_staging` runs before the mart is built).
 - Issue **#11**: merged via PR #18 (`check_coverage` per requested source and series).
 - Issue **#12**: merged via PR #20 (ISO quarters are parsed before ISO months).
+- Issue **#13**: merged via PR #21 (`gdp_vol_de` is labeled as quarter-on-quarter change in `%`).
 
 ## In progress
 
-- Issue **#13**: PR #21 is open and awaits review.
+- Nothing.
 
 ## Next step
 
-- Review PR #21 (issue **#13**) as `REVIEWER`.
+- Implement issue **#14** (relative DuckDB release symlink with switch and rollback test) as `WORKER`.
 
 ## Open questions / decisions taken
 

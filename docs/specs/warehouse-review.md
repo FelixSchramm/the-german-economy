@@ -18,3 +18,5 @@ Use fixtures and temporary directories only. Run uv run --locked pytest -q. Do n
 - Every `stg_*` model drops rows without a value; Destatis, BA, ifo and ZEW also drop unknown period formats, so a series with only such rows fails `check_coverage`.
 - The period macros in `sql/staging/_destatis_macros.sql` are shared by Destatis, BA, ifo and ZEW; `LIKE '_'` matches any character, so branch order matters and must stay the same in both macros for the ISO day and quarter patterns.
 - `test_period_macros` in `tests/test_destatis_pipeline.py` runs the macros alone on an in-memory DuckDB; add new period formats there.
+- Labels and units in `pipeline/config/<source>.yml` are free text that nothing checks against the requested filters; `_refresh_seed` in `pipeline/build.py` rewrites them per source on every build, so a label fix needs no migration.
+- `test_gdp_vol_de_metadata_matches_unit` in `tests/test_eurostat_pipeline.py` shows how to test the real config offline.
