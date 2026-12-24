@@ -36,6 +36,8 @@ CREATE OR REPLACE MACRO destatis_period_to_freq(period) AS (
 
 CREATE OR REPLACE MACRO destatis_period_to_date(period) AS (
     CASE
+        -- ISO: taeglich
+        WHEN period LIKE '____-__-__' THEN cast(strptime(period, '%Y-%m-%d') AS date)
         -- ISO-Quartal: 2026-Q1
         -- Must precede '____-__', which also matches '2026-Q1'.
         WHEN period LIKE '%-Q_'
@@ -44,8 +46,7 @@ CREATE OR REPLACE MACRO destatis_period_to_date(period) AS (
                 (cast(substr(period, 7, 1) AS integer) - 1) * 3 + 1,
                 1
             )
-        -- ISO: taeglich / monatlich / jaehrlich
-        WHEN period LIKE '____-__-__' THEN cast(strptime(period, '%Y-%m-%d') AS date)
+        -- ISO: monatlich / jaehrlich
         WHEN period LIKE '____-__' THEN cast(strptime(period, '%Y-%m') AS date)
         WHEN period LIKE '____' THEN make_date(cast(period AS integer), 1, 1)
         -- Deutsches Quartal: "1. Vierteljahr 2026"

@@ -128,6 +128,15 @@ def test_period_macros(period, expected_date, expected_freq):
     assert row == (expected_date, expected_freq)
 
 
+def test_malformed_iso_period_is_not_read_as_quarter():
+    """A ten-character period ending in ``-Q_`` stops instead of loading a date."""
+    con = duckdb.connect()
+    build_module._run_sql_file(con, build_module.SQL_STAGING / "_destatis_macros.sql")
+    with pytest.raises(duckdb.Error):
+        con.execute("SELECT destatis_period_to_date('2026-01-Q1')").fetchone()
+    con.close()
+
+
 def test_iso_quarter_periods_load_into_staging(tmp_path, monkeypatch):
     """ISO quarters pass ``stg_destatis`` without reaching the month parser."""
     db_path = _build(tmp_path, monkeypatch, "vpi_iso_quarter")
