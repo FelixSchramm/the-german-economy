@@ -187,3 +187,56 @@ def test_build_fails_before_export(tmp_path, monkeypatch, indicator_id, message)
     con = duckdb.connect(str(db_path))
     assert con.execute("SELECT * FROM mart_indicators ORDER BY ALL").fetchall() == mart_before
     con.close()
+
+
+@pytest.mark.parametrize(
+    ("observations", "missing"),
+    [
+        ({"ecb_a": ""}, "ecb_a"),
+        ({"ecb_a": "2.0", "ecb_b": ""}, "ecb_b"),
+        # eurostat already stages this id, which must not cover for the requested source.
+        ({"hicp_manr_de": ""}, "hicp_manr_de"),
+        ({}, r"\(none configured\)"),
+    ],
+    ids=["empty-source", "missing-series", "id-of-other-source", "no-series"],
+)
+def test_build_fails_on_missing_observations(tmp_path, monkeypatch, observations, missing):
+    """A requested source or series without observations fails before the export."""
+    db_path = _built(tmp_path, monkeypatch)
+    marts = tmp_path / "data" / "marts"
+    shutil.rmtree(marts)
+    for indicator_id, value in observations.items():
+        raw_dir = tmp_path / "data" / "raw" / "ezb" / indicator_id
+        raw_dir.mkdir(parents=True, exist_ok=True)
+        (raw_dir / "2026-07-26.csv").write_text(f"TIME_PERIOD,OBS_VALUE\n2026-01,{value}\n")
+    series = [
+        {**CONFIG["series"][0], "indicator_id": indicator_id, "flow": "FM", "key": indicator_id}
+        for indicator_id in observations
+    ]
+
+    with pytest.raises(build_module.QualityCheckError, match=f"stg_ezb.*: {missing}$"):
+        build_module.build("ezb", {"series": series}, db_path, asof=date(2026, 7, 26))
+
+    assert not marts.exists()
+    con = duckdb.connect(str(db_path))
+    mart = con.execute("SELECT DISTINCT indicator_id FROM mart_indicators").fetchall()
+    assert mart == [("hicp_manr_de",)]
+    con.close()
+
+
+def test_build_fails_on_xlsx_series_without_periods(tmp_path, monkeypatch):
+    """An XLSX series that yields no row at all is named like any other gap."""
+    monkeypatch.chdir(tmp_path)
+    series = []
+    # Column Z lies outside the sheet, so ifo_lage reads no (period, value) pair.
+    for indicator_id, value_col in [("ifo_klima", "B"), ("ifo_lage", "Z")]:
+        raw_dir = tmp_path / "data" / "raw" / "ifo" / indicator_id
+        raw_dir.mkdir(parents=True)
+        shutil.copy(FIXTURES / "ifo" / indicator_id / "2026-07-26.xlsx", raw_dir)
+        series.append({**CONFIG["series"][0], "indicator_id": indicator_id, "value_col": value_col})
+    config = {"first_data_row": 2, "time_col": "A", "series": series}
+
+    with pytest.raises(build_module.QualityCheckError, match="stg_ifo.*: ifo_lage$"):
+        build_module.build("ifo", config, tmp_path / "warehouse.duckdb", asof=date(2026, 7, 26))
+
+    assert not (tmp_path / "data" / "marts").exists()
