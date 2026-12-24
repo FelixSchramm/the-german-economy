@@ -12,6 +12,7 @@ Use fixtures and temporary directories only. Run uv run --locked pytest -q. Do n
 
 ## Learnings
 
-- `build()` in `pipeline/build.py` runs `check_staging` on `stg_all` before the mart and `run_quality_checks` on the mart before the export; both raise `QualityCheckError`, which stops the ETL job before upload and deploy.
-- A failed staging check leaves the old mart and Parquet files in place, but `raw_*`, `stg_*` and `dim_indicator` are already updated.
+- `build()` in `pipeline/build.py` runs `check_staging` on `stg_all` and `check_coverage` on `stg_<source>` before the mart, and `run_quality_checks` on the mart before the export; all raise `QualityCheckError`, which stops the ETL job before upload and deploy.
+- A failed staging or coverage check leaves the old mart and Parquet files in place, but `raw_*`, `stg_*` and `dim_indicator` are already updated, so a later build of another source publishes the gap (#19).
 - In `tests/test_build_quality.py`, `_built` builds a valid warehouse from the Eurostat fixture and `_staged` replaces `stg_all` with given rows; an extra `stg_*` table is picked up by `build()`.
+- Every `stg_*` model drops rows without a value; Destatis, BA, ifo and ZEW also drop unknown period formats, so a series with only such rows fails `check_coverage`.

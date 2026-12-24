@@ -1,7 +1,7 @@
 ---
-next_role: REVIEWER
-current_issue: 11
-current_pr: 18
+next_role: WORKER
+current_issue: 12
+current_pr: null
 integration_branch: agents/warehouse-review
 issues: [10, 11, 12, 13, 14]
 ---
@@ -14,20 +14,21 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 ## Done
 
 - Issue **#10**: merged via PR #15 (`check_staging` runs before the mart is built).
+- Issue **#11**: merged via PR #18 (`check_coverage` per requested source and series).
 
 ## In progress
 
-- Issue **#11**: PR #18 open (`check_coverage` per requested source), waiting for review.
+- Nothing.
 
 ## Next step
 
-- Review PR #18 for issue **#11** as `REVIEWER`.
+- Implement issue **#12** (Destatis ISO quarter parsing order) as `WORKER`.
 
 ## Open questions / decisions taken
 
 - Open for operational acceptance: unchecked against live data whether every table yields one value per period (see `pipeline/config/destatis.yml`); if not, the build now stops.
-- #11: a failed staging or coverage check leaves `stg_<source>` updated, so a later local build of another source could publish without the missing series (from code reading, untested).
-- Follow-ups outside this relay run: #16 (`indicator_id` registered by two sources), #17 (add ruff, fix 3 existing findings).
+- Open for operational acceptance: any configured series without observations now stops the ETL (not checked against live data).
+- Follow-ups outside this relay run: #16 (`indicator_id` registered by two sources), #17 (add ruff, fix 3 existing findings), #19 (roll back staging tables when a check fails).
 
 ## Known pitfalls
 
