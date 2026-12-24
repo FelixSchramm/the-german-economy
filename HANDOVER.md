@@ -1,7 +1,7 @@
 ---
-next_role: WORKER
+next_role: REVIEWER
 current_issue: 13
-current_pr: null
+current_pr: 21
 integration_branch: agents/warehouse-review
 issues: [10, 11, 12, 13, 14]
 ---
@@ -19,11 +19,11 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 ## In progress
 
-- Nothing.
+- Issue **#13**: PR #21 is open and awaits review.
 
 ## Next step
 
-- Implement issue **#13** (`gdp_vol_de` unit and metadata in `pipeline/config/eurostat.yml`) as `WORKER`.
+- Review PR #21 (issue **#13**) as `REVIEWER`.
 
 ## Open questions / decisions taken
 
