@@ -1,7 +1,7 @@
 ---
-next_role: WORKER
+next_role: REVIEWER
 current_issue: 10
-current_pr: null
+current_pr: 15
 integration_branch: agents/warehouse-review
 issues: [10, 11, 12, 13, 14]
 ---
@@ -17,15 +17,15 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 ## In progress
 
-- (nothing)
+- Issue **#10**: PR #15 is open and awaits review.
 
 ## Next step
 
-- Start with issue **#10** as `WORKER`.
+- Review PR #15 (issue **#10**) as `REVIEWER`.
 
 ## Open questions / decisions taken
 
-- <Record any environment constraints or conservative assumptions taken during autonomous sessions.>
+- Open for operational acceptance: unchecked against live data whether every table yields one value per period (see `pipeline/config/destatis.yml`); if not, the build now stops.
 
 ## Known pitfalls
 
