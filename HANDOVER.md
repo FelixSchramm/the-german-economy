@@ -1,7 +1,7 @@
 ---
-next_role: WORKER
+next_role: REVIEWER
 current_issue: 12
-current_pr: null
+current_pr: 20
 integration_branch: agents/warehouse-review
 issues: [10, 11, 12, 13, 14]
 ---
@@ -18,11 +18,11 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 ## In progress
 
-- Nothing.
+- Issue **#12**: PR #20 (ISO quarter branch now precedes the ISO month branch) awaits review.
 
 ## Next step
 
-- Implement issue **#12** (Destatis ISO quarter parsing order) as `WORKER`.
+- Review PR #20 for issue **#12** as `REVIEWER`.
 
 ## Open questions / decisions taken
 
