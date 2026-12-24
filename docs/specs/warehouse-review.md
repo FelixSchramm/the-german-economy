@@ -9,3 +9,9 @@ The base of `agents/warehouse-review` is the reviewed PR head 4ea1fca. Preserve 
 5. Use a relative deployment link with an offline switch and rollback test. Do not access production.
 
 Use fixtures and temporary directories only. Run uv run --locked pytest -q. Do not include real responses, tokens, private host details or build artifacts. Real provider checks and operational acceptance are separate.
+
+## Learnings
+
+- `build()` in `pipeline/build.py` runs `check_staging` on `stg_all` before the mart and `run_quality_checks` on the mart before the export; both raise `QualityCheckError`, which stops the ETL job before upload and deploy.
+- A failed staging check leaves the old mart and Parquet files in place, but `raw_*`, `stg_*` and `dim_indicator` are already updated.
+- In `tests/test_build_quality.py`, `_built` builds a valid warehouse from the Eurostat fixture and `_staged` replaces `stg_all` with given rows; an extra `stg_*` table is picked up by `build()`.

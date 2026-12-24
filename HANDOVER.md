@@ -1,7 +1,7 @@
 ---
-next_role: REVIEWER
-current_issue: 10
-current_pr: 15
+next_role: WORKER
+current_issue: 11
+current_pr: null
 integration_branch: agents/warehouse-review
 issues: [10, 11, 12, 13, 14]
 ---
@@ -13,21 +13,23 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 ## Done
 
-- (nothing yet — relay initialized)
+- Issue **#10**: merged via PR #15 (`check_staging` runs before the mart is built).
 
 ## In progress
 
-- Issue **#10**: PR #15 is open and awaits review.
+- (nothing)
 
 ## Next step
 
-- Review PR #15 (issue **#10**) as `REVIEWER`.
+- Implement issue **#11** as `WORKER`.
 
 ## Open questions / decisions taken
 
 - Open for operational acceptance: unchecked against live data whether every table yields one value per period (see `pipeline/config/destatis.yml`); if not, the build now stops.
+- Follow-ups outside this relay run: #16 (`indicator_id` registered by two sources), #17 (add ruff, fix 3 existing findings).
 
 ## Known pitfalls
 
 - Never force-push `agents/warehouse-review`.
 - Issue PRs target `agents/warehouse-review`, not the default branch; the reviewer closes issues manually after merging.
+- `uv run ruff` fails until #17 is done; use `uvx ruff check .` (3 known findings in `pipeline/run.py` and `tests/test_sdmx_pipeline.py`).
