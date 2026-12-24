@@ -17,6 +17,7 @@ from datetime import date
 from pathlib import Path
 
 import duckdb
+import pytest
 
 from pipeline import build as build_module
 
@@ -100,4 +101,43 @@ def test_german_period_labels(tmp_path, monkeypatch):
         (date(2025, 1, 1), "A"),  # "2025"
         (date(2026, 1, 1), "M"),  # "Januar 2026"
         (date(2026, 4, 1), "Q"),  # "2. Vierteljahr 2026"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("period", "expected_date", "expected_freq"),
+    [
+        ("2026-Q1", date(2026, 1, 1), "Q"),
+        ("2026-Q4", date(2026, 10, 1), "Q"),
+        ("2026-01", date(2026, 1, 1), "M"),
+        ("2026-01-15", date(2026, 1, 15), "D"),
+        ("2026", date(2026, 1, 1), "A"),
+        ("1. Vierteljahr 2026", date(2026, 1, 1), "Q"),
+        ("Januar 2026", date(2026, 1, 1), "M"),
+    ],
+)
+def test_period_macros(period, expected_date, expected_freq):
+    """Each supported period format maps to its period start and frequency."""
+    con = duckdb.connect()
+    build_module._run_sql_file(con, build_module.SQL_STAGING / "_destatis_macros.sql")
+    row = con.execute(
+        "SELECT destatis_period_to_date($period), destatis_period_to_freq($period)",
+        {"period": period},
+    ).fetchone()
+    con.close()
+    assert row == (expected_date, expected_freq)
+
+
+def test_iso_quarter_periods_load_into_staging(tmp_path, monkeypatch):
+    """ISO quarters pass ``stg_destatis`` without reaching the month parser."""
+    db_path = _build(tmp_path, monkeypatch, "vpi_iso_quarter")
+    con = duckdb.connect(str(db_path))
+    rows = con.execute("""
+        SELECT time_period, value, freq
+        FROM stg_destatis ORDER BY time_period
+        """).fetchall()
+    con.close()
+    assert rows == [
+        (date(2026, 1, 1), 115.2, "Q"),
+        (date(2026, 10, 1), 116.0, "Q"),
     ]
