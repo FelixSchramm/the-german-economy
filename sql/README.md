@@ -37,6 +37,10 @@ Bei Revisionen zeigt der Mart standardmaessig den **letzten** Stand je
 `(indicator_id, time_period)` (hoechstes `asof`); die Staging-Historie bleibt fuer
 Vintages erhalten.
 
+Before the mart is built, `check_staging` in `build.py` stops the run if `stg_all`
+holds an `indicator_id` without `dim_indicator` entry, or rows with the same
+`(indicator_id, time_period, asof)` but a different `freq` or `value`.
+
 ## Weitere Quellen anbinden
 
 1. `staging/stg_<source>.sql` erstellen, das genau die Spalten `indicator_id`,

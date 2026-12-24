@@ -416,6 +416,45 @@ class QualityCheckError(RuntimeError):
     """Signalisiert eine verletzte Qualitaetspruefung; der Lauf bricht ab."""
 
 
+def check_staging(con: duckdb.DuckDBPyConnection) -> None:
+    """Check ``stg_all`` for problems that the mart would silently hide.
+
+    The mart inner-joins ``dim_indicator`` and keeps one row per
+    ``(indicator_id, time_period)``, so this must run before the mart is built.
+    Different ``asof`` dates are legitimate revisions and pass.
+
+    :param con: Open DuckDB connection with ``stg_all`` and ``dim_indicator``.
+    :raises QualityCheckError: On keys missing from ``dim_indicator`` or on rows of
+        the same vintage that disagree in ``freq`` or ``value``.
+    """
+    problems: list[str] = []
+
+    unknown = con.execute(
+        "SELECT DISTINCT indicator_id FROM stg_all "
+        "ANTI JOIN dim_indicator USING (indicator_id) ORDER BY indicator_id"
+    ).fetchall()
+    if unknown:
+        ids = ", ".join(str(row[0]) for row in unknown)
+        problems.append(f"unknown indicator_id (not in dim_indicator): {ids}")
+
+    # row() makes NULL count as a value of its own; a plain count(DISTINCT) skips it.
+    conflicts = con.execute(
+        'SELECT indicator_id, time_period, "asof" FROM stg_all '
+        'GROUP BY indicator_id, time_period, "asof" '
+        "HAVING count(DISTINCT row(freq, value)) > 1 "
+        'ORDER BY indicator_id, time_period, "asof"'
+    ).fetchall()
+    if conflicts:
+        indicator_id, time_period, asof = conflicts[0]
+        problems.append(
+            f"{len(conflicts)} same-vintage conflict(s), first: "
+            f"{indicator_id} {time_period} asof {asof}"
+        )
+
+    if problems:
+        raise QualityCheckError("Staging check failed: " + "; ".join(problems))
+
+
 def run_quality_checks(con: duckdb.DuckDBPyConnection) -> None:
     """Prueft ``mart_indicators`` auf Integritaet (vgl. ADR-0002).
 
@@ -538,6 +577,7 @@ def build(
         # Quellenuebergreifende Tabellen aus allen vorhandenen Quellen neu bauen.
         _run_sql_file(con, SQL_MARTS / "dim_indicator.sql")
         _create_stg_all_view(con)
+        check_staging(con)
         _run_sql_file(con, SQL_MARTS / "mart_indicators.sql")
 
         # Qualitaetspruefungen (Abbruch bei Verletzung) + Parquet-Archiv.
