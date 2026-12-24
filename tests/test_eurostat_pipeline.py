@@ -14,6 +14,7 @@ from pathlib import Path
 
 import duckdb
 import pytest
+import yaml
 
 from pipeline import build as build_module
 
@@ -91,3 +92,20 @@ def test_only_time_varies_guard():
     raw = {"id": ["geo", "time"], "size": [2, 5]}
     with pytest.raises(ValueError, match="geo"):
         build_module._assert_only_time_varies("dummy", raw)
+
+
+def test_gdp_vol_de_metadata_matches_unit():
+    """The GDP labels describe the unit that is actually requested from Eurostat.
+
+    ``CLV_PCH_PRE`` is a percentage change on the previous period, so no label may
+    claim an index.
+    """
+    config_path = REPO_ROOT / "pipeline" / "config" / "eurostat.yml"
+    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    entry = next(s for s in config["series"] if s["indicator_id"] == "gdp_vol_de")
+
+    assert entry["params"]["unit"] == "CLV_PCH_PRE"
+    assert entry["unit"] == "%"
+    for label in (entry["indicator_name"], entry["description"]):
+        assert "prozentuale Veraenderung zum Vorquartal" in label
+        assert "index" not in label.lower()
