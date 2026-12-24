@@ -311,10 +311,12 @@ def _load_raw_xlsx(con: duckdb.DuckDBPyConnection, source: str, config: dict, as
             )
         file_asof = _file_asof(raw_file, asof)
         pairs = _read_xlsx_series(raw_file, sheet, first_data_row, time_col, entry["value_col"])
-        con.executemany(
-            f"INSERT INTO {table} VALUES (?, ?, ?, ?)",
-            [[indicator_id, file_asof, period, value] for period, value in pairs],
-        )
+        # executemany rejects an empty list; check_coverage reports such a series.
+        if pairs:
+            con.executemany(
+                f"INSERT INTO {table} VALUES (?, ?, ?, ?)",
+                [[indicator_id, file_asof, period, value] for period, value in pairs],
+            )
 
 
 def _ensure_seed_table(con: duckdb.DuckDBPyConnection) -> None:
@@ -455,6 +457,25 @@ def check_staging(con: duckdb.DuckDBPyConnection) -> None:
         raise QualityCheckError("Staging check failed: " + "; ".join(problems))
 
 
+def check_coverage(con: duckdb.DuckDBPyConnection, source: str, series: list[dict]) -> None:
+    """Check that every requested series has observations in ``stg_<source>``.
+
+    Only the source of this run is required. Its own staging table is read, because
+    in ``stg_all`` another source with the same ``indicator_id`` would hide a gap.
+
+    :param con: Open DuckDB connection with ``stg_<source>``.
+    :param source: CLI source name, e.g. ``ezb``.
+    :param series: Series configuration requested for this run.
+    :raises QualityCheckError: If the table is empty or a series has no row.
+    """
+    rows = con.execute(f"SELECT DISTINCT indicator_id FROM stg_{source}").fetchall()
+    present = {row[0] for row in rows}
+    missing = [e["indicator_id"] for e in series if e["indicator_id"] not in present]
+    if missing or not present:
+        ids = ", ".join(missing) or "(none configured)"
+        raise QualityCheckError(f"Coverage check failed: no rows in stg_{source} for: {ids}")
+
+
 def run_quality_checks(con: duckdb.DuckDBPyConnection) -> None:
     """Prueft ``mart_indicators`` auf Integritaet (vgl. ADR-0002).
 
@@ -578,6 +599,7 @@ def build(
         _run_sql_file(con, SQL_MARTS / "dim_indicator.sql")
         _create_stg_all_view(con)
         check_staging(con)
+        check_coverage(con, source, series)
         _run_sql_file(con, SQL_MARTS / "mart_indicators.sql")
 
         # Qualitaetspruefungen (Abbruch bei Verletzung) + Parquet-Archiv.

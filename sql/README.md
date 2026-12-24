@@ -40,6 +40,8 @@ Vintages erhalten.
 Before the mart is built, `check_staging` in `build.py` stops the run if `stg_all`
 holds an `indicator_id` without `dim_indicator` entry, or rows with the same
 `(indicator_id, time_period, asof)` but a different `freq` or `value`.
+`check_coverage` also stops it if `stg_<source>` of the requested source is empty or
+lacks a configured series; other sources are not required.
 
 ## Weitere Quellen anbinden
 
