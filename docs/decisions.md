@@ -2,3 +2,4 @@
 
 - #10: a same-vintage conflict is equal `(indicator_id, time_period, asof)` with a different `value` (NULL counts) or `freq`; identical duplicates collapse.
 - #11: coverage is checked on `stg_<source>` of the requested source, not `stg_all`; an empty `series` list fails.
+- #12: `destatis_period_to_date` tests day, quarter, month in that order; a period that matches one of these ISO shapes but cannot be parsed (`2026-01-Q1`) stops the build.

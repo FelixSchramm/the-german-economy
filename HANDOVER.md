@@ -1,7 +1,7 @@
 ---
-next_role: REVIEWER
-current_issue: 12
-current_pr: 20
+next_role: WORKER
+current_issue: 13
+current_pr: null
 integration_branch: agents/warehouse-review
 issues: [10, 11, 12, 13, 14]
 ---
@@ -15,14 +15,15 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 - Issue **#10**: merged via PR #15 (`check_staging` runs before the mart is built).
 - Issue **#11**: merged via PR #18 (`check_coverage` per requested source and series).
+- Issue **#12**: merged via PR #20 (ISO quarters are parsed before ISO months).
 
 ## In progress
 
-- Issue **#12**: PR #20 (ISO quarter branch now precedes the ISO month branch) awaits review.
+- Nothing.
 
 ## Next step
 
-- Review PR #20 for issue **#12** as `REVIEWER`.
+- Implement issue **#13** (`gdp_vol_de` unit and metadata in `pipeline/config/eurostat.yml`) as `WORKER`.
 
 ## Open questions / decisions taken
 
