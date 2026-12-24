@@ -22,14 +22,16 @@ series:
       coicop: CP00
       unit: RCH_A
 
+  # CLV_PCH_PRE is kept so the published values do not change; only the labels were
+  # corrected to say what it returns: the percentage change on the previous quarter.
   - indicator_id: gdp_vol_de
     dataset_code: namq_10_gdp
-    indicator_name: "BIP, Volumen, kettenverkettet (Deutschland)"
+    indicator_name: "BIP, Volumen, prozentuale Veraenderung zum Vorquartal (Deutschland)"
     geo: DE
-    unit: "Index 2020=100"
+    unit: "%"
     adjustment: sca
     update_rhythm: quarterly
-    description: "Bruttoinlandsprodukt, saison- und kalenderbereinigt, Volumenindex"
+    description: "Bruttoinlandsprodukt, kettenverkettetes Volumen, saison- und kalenderbereinigt, prozentuale Veraenderung zum Vorquartal"
     params:
       na_item: B1GQ
       unit: CLV_PCH_PRE
