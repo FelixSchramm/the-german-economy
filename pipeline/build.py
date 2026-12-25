@@ -426,10 +426,20 @@ def check_staging(con: duckdb.DuckDBPyConnection) -> None:
     Different ``asof`` dates are legitimate revisions and pass.
 
     :param con: Open DuckDB connection with ``stg_all`` and ``dim_indicator``.
-    :raises QualityCheckError: On keys missing from ``dim_indicator`` or on rows of
-        the same vintage that disagree in ``freq`` or ``value``.
+    :raises QualityCheckError: On an ``indicator_id`` listed twice in
+        ``dim_indicator``, on keys missing from it or on rows of the same vintage that
+        disagree in ``freq`` or ``value``.
     """
     problems: list[str] = []
+
+    # A second metadata row would fan out the mart join and pick a source arbitrarily.
+    duplicated = con.execute(
+        "SELECT indicator_id FROM dim_indicator "
+        "GROUP BY indicator_id HAVING count(*) > 1 ORDER BY indicator_id"
+    ).fetchall()
+    if duplicated:
+        ids = ", ".join(str(row[0]) for row in duplicated)
+        problems.append(f"indicator_id registered more than once: {ids}")
 
     unknown = con.execute(
         "SELECT DISTINCT indicator_id FROM stg_all "

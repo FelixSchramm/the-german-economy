@@ -7,8 +7,9 @@
 --
 -- Eingang: stg_all (indicator_id, freq, time_period, value, asof), dim_indicator.
 --
--- build.check_staging rejects unknown keys and same-vintage conflicts beforehand,
--- so neither the INNER JOIN nor the ranking below drops conflicting evidence.
+-- build.check_staging rejects duplicate metadata keys, unknown keys and same-vintage
+-- conflicts beforehand, so the INNER JOIN does not fan out and neither it nor the
+-- ranking below drops conflicting evidence.
 
 CREATE OR REPLACE TABLE mart_indicators AS
 SELECT
