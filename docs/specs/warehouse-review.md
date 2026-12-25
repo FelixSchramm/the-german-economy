@@ -13,7 +13,8 @@ Use fixtures and temporary directories only. Run uv run --locked pytest -q. Do n
 ## Learnings
 
 - `build()` in `pipeline/build.py` runs `check_staging` on `stg_all` and `check_coverage` on `stg_<source>` before the mart, and `run_quality_checks` on the mart before the export; all raise `QualityCheckError`, which stops the ETL job before upload and deploy.
-- A failed staging or coverage check leaves the old mart and Parquet files in place, but `raw_*`, `stg_*` and `dim_indicator` are already updated, so a later build of another source publishes the gap (#19).
+- `build()` commits only after all checks pass, so a failed build leaves `warehouse.duckdb` and the Parquet files as before (#19); keep new database changes before that `commit`.
+- `check_staging` also rejects an `indicator_id` listed twice in `dim_indicator`; a warehouse that already holds one (built before #19) fails every build until the corrected source is rebuilt.
 - In `tests/test_build_quality.py`, `_built` builds a valid warehouse from the Eurostat fixture and `_staged` replaces `stg_all` with given rows; an extra `stg_*` table is picked up by `build()`.
 - Every `stg_*` model drops rows without a value; Destatis, BA, ifo and ZEW also drop unknown period formats, so a series with only such rows fails `check_coverage`.
 - The period macros in `sql/staging/_destatis_macros.sql` are shared by Destatis, BA, ifo and ZEW; `LIKE '_'` matches any character, so branch order matters and must stay the same in both macros for the ISO day and quarter patterns.
@@ -22,3 +23,4 @@ Use fixtures and temporary directories only. Run uv run --locked pytest -q. Do n
 - `test_gdp_vol_de_metadata_matches_unit` in `tests/test_eurostat_pipeline.py` shows how to test the real config offline.
 - `tests/test_deploy_symlink.py` runs the real deploy step of `etl.yml` and the rollback command from `deploy/README.md` with stand-ins for `ssh`, `rsync`, `date` and `docker`; it finds them by `ln -sfn` and `readlink warehouse.duckdb`, so the rollback command must stay on one line.
 - `deploy/app.py` opens the DuckDB file per request, so a symlink switch or rollback takes effect without an API restart.
+- Every build reads only the latest raw file per series, so `warehouse.duckdb` can be deleted and rebuilt with `--no-extract`; this is the way out when a config change needs two sources rebuilt at once, such as swapped ids.
