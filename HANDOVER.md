@@ -1,7 +1,7 @@
 ---
-next_role: WORKER
+next_role: REVIEWER
 current_issue: 19
-current_pr: null
+current_pr: 28
 integration_branch: agents/warehouse-followups
 issues: [17, 16, 19]
 ---
@@ -18,15 +18,15 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 ## In progress
 
-- Nothing.
+- #19: PR #28 open (branch `issue-19-rollback-failed-build`), awaiting review.
 
 ## Next step
 
-- Implement issue **#19** as `WORKER`: roll back staging tables when a build check fails.
+- Review PR #28 as `REVIEWER`.
 
 ## Open questions / decisions taken
 
-- <Record any environment constraints or conservative assumptions taken during autonomous sessions.>
+- None.
 
 ## Known pitfalls
 
