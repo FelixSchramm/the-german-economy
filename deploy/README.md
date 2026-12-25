@@ -40,9 +40,29 @@ export WAREHOUSE_DIR=/srv/german-economy/data
 docker compose -f deploy/docker-compose.yml up -d
 ```
 
-Die ETL (GitHub Actions) laedt die neue `warehouse.duckdb` per `rsync` unter
-versioniertem Namen hoch, legt den Symlink atomar um und laedt die API neu
-(Symlink-Swap). Details im Workflow.
+### Release switch and rollback
+
+The ETL (GitHub Actions, see the workflow) uploads each build with `rsync` as
+`warehouse.<STAMP>.duckdb` (UTC timestamp) into the data directory
+(`DEPLOY_PATH` in the workflow, `WAREHOUSE_DIR` for Compose). It then points the
+`warehouse.duckdb` symlink at that file:
+
+```bash
+cd "$DEPLOY_PATH" && ln -sfn "warehouse.<STAMP>.duckdb" warehouse.duckdb
+```
+
+The link target is a bare file name on purpose: the directory is mounted at
+`/data` inside the API container, where a host path would not exist.
+
+Roll back to the versioned file before the active one (run on the VPS):
+
+```bash
+cd "${WAREHOUSE_DIR:-/srv/german-economy/data}" && ln -sfn "$(ls warehouse.*.duckdb | grep -B1 -Fx "$(readlink warehouse.duckdb)" | head -n 1)" warehouse.duckdb
+```
+
+Each further run steps back one more release; on the oldest one it changes
+nothing. `readlink warehouse.duckdb` shows the active release. The next ETL run
+switches to its new build again.
 
 ## Noch zu erledigen (Betrieb, benoetigt Infrastruktur/Secrets)
 
