@@ -78,6 +78,8 @@ jobs:
           rsync -e "ssh -i ~/.ssh/deploy_key" warehouse.duckdb \
             "${DEPLOY_HOST}:${DEPLOY_PATH}/warehouse.${STAMP}.duckdb"
           # ... dann atomar den Symlink umlegen und die API neu laden.
+          # Relative link target: the directory is mounted at /data in the API
+          # container, where a host path would dangle.
           ssh -i ~/.ssh/deploy_key "${DEPLOY_HOST}" \
-            "ln -sfn ${DEPLOY_PATH}/warehouse.${STAMP}.duckdb ${DEPLOY_PATH}/warehouse.duckdb \
-             && cd ${DEPLOY_PATH}/.. && docker compose up -d --no-deps api"
+            "cd \"${DEPLOY_PATH}\" && ln -sfn \"warehouse.${STAMP}.duckdb\" warehouse.duckdb \
+             && cd .. && docker compose up -d --no-deps api"
