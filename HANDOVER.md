@@ -1,7 +1,7 @@
 ---
-next_role: REVIEWER
-current_issue: 19
-current_pr: 28
+next_role: DONE
+current_issue: null
+current_pr: null
 integration_branch: agents/warehouse-followups
 issues: [17, 16, 19]
 ---
@@ -15,14 +15,15 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 - #17: PR #26 merged; `uv run --locked ruff check .` works and is clean.
 - #16: PR #27 merged; `check_staging` rejects an `indicator_id` listed more than once.
+- #19: PR #28 merged; a failed build rolls back all changes to `warehouse.duckdb`.
 
 ## In progress
 
-- #19: PR #28 open (branch `issue-19-rollback-failed-build`), awaiting review.
+- None.
 
 ## Next step
 
-- Review PR #28 as `REVIEWER`.
+- None: all issues of this run (#17, #16, #19) are merged into `agents/warehouse-followups`.
 
 ## Open questions / decisions taken
 

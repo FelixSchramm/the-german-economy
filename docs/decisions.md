@@ -7,3 +7,4 @@
 - #14: the release symlink target is the bare file name (it must resolve inside the `/data` mount); rollback takes the versioned file before the active one by name.
 - #16: any `indicator_id` listed twice in `dim_indicator` fails `check_staging`, also twice within one config file.
 - #19: `build()` runs all database changes in one transaction and commits after the checks, before the Parquet export; already damaged warehouses are not repaired.
+- #19: `build()` is one transaction, committed after all checks and before the Parquet export; swapping ids between two sources therefore needs a rebuild from raw files (see `sql/README.md`).
