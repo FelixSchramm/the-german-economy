@@ -159,34 +159,53 @@ def test_staging_check_accepts_revision(tmp_path, monkeypatch, rows):
     con.close()
 
 
+def _rows(db_path, table) -> list[tuple]:
+    """Return all rows of a warehouse table in a stable order.
+
+    :param db_path: DuckDB file.
+    :param table: Table name.
+    :return: Sorted rows.
+    """
+    con = duckdb.connect(str(db_path))
+    rows = con.execute(f"SELECT * FROM {table} ORDER BY ALL").fetchall()
+    con.close()
+    return rows
+
+
 @pytest.mark.parametrize(
-    ("indicator_id", "message"),
-    [("unknown_ind", "unknown_ind"), ("hicp_manr_de", "same-vintage conflict")],
+    ("indicator_id", "freq", "time_period", "message"),
+    [
+        ("unknown_ind", "M", "2026-01-01", "unknown_ind"),
+        ("hicp_manr_de", "M", "2026-01-01", "same-vintage conflict"),
+        ("hicp_manr_de", "X", "1900-01-01", "freq"),
+    ],
+    ids=["unknown-key", "conflict", "mart-check"],
 )
-def test_build_fails_before_export(tmp_path, monkeypatch, indicator_id, message):
-    """``build`` runs the staging check before the mart is rebuilt or exported."""
+def test_build_fails_before_export(tmp_path, monkeypatch, indicator_id, freq, time_period, message):
+    """A failed staging or mart check exports nothing and keeps the warehouse tables."""
     db_path = _built(tmp_path, monkeypatch)
     con = duckdb.connect(str(db_path))
     # A second stg_ table survives the rebuild and feeds stg_all. The fixture already
     # holds 2026-01 for hicp_manr_de, so a different value of that vintage conflicts.
     con.execute(
-        "CREATE TABLE stg_extra AS SELECT ? AS indicator_id, 'M' AS freq, "
-        "DATE '2026-01-01' AS time_period, 1.0 AS value, DATE '2026-07-26' AS \"asof\"",
-        [indicator_id],
+        "CREATE TABLE stg_extra AS SELECT ? AS indicator_id, ? AS freq, "
+        "CAST(? AS DATE) AS time_period, 1.0 AS value, DATE '2026-07-26' AS \"asof\"",
+        [indicator_id, freq, time_period],
     )
-    mart_before = con.execute("SELECT * FROM mart_indicators ORDER BY ALL").fetchall()
     con.close()
+    tables = ("stg_eurostat", "dim_indicator", "mart_indicators")
+    before = [_rows(db_path, table) for table in tables]
+    # Renamed metadata makes a dim_indicator that was not rolled back visible.
+    config = {**CONFIG, "series": [{**CONFIG["series"][0], "indicator_name": "renamed"}]}
 
     export_dir = tmp_path / "export"
     with pytest.raises(build_module.QualityCheckError, match=message):
         build_module.build(
-            "eurostat", CONFIG, db_path, asof=date(2026, 7, 26), export_dir=export_dir
+            "eurostat", config, db_path, asof=date(2026, 7, 26), export_dir=export_dir
         )
 
     assert not export_dir.exists()
-    con = duckdb.connect(str(db_path))
-    assert con.execute("SELECT * FROM mart_indicators ORDER BY ALL").fetchall() == mart_before
-    con.close()
+    assert [_rows(db_path, table) for table in tables] == before
 
 
 @pytest.mark.parametrize(
@@ -260,14 +279,46 @@ def test_build_fails_on_indicator_id_of_two_sources(tmp_path, monkeypatch):
     # A later vintage, so only the double registration can stop the build.
     (raw_dir / "2026-07-27.csv").write_text("TIME_PERIOD,OBS_VALUE\n2026-01,9.0\n")
     series = [{**CONFIG["series"][0], "flow": "FM", "key": "x"}]
-    con = duckdb.connect(str(db_path))
-    mart_before = con.execute("SELECT * FROM mart_indicators ORDER BY ALL").fetchall()
-    con.close()
+    tables = ("dim_indicator", "mart_indicators")
+    before = [_rows(db_path, table) for table in tables]
 
     with pytest.raises(build_module.QualityCheckError, match="more than once: hicp_manr_de$"):
         build_module.build("ezb", {"series": series}, db_path, asof=date(2026, 7, 27))
 
     assert not marts.exists()
-    con = duckdb.connect(str(db_path))
-    assert con.execute("SELECT * FROM mart_indicators ORDER BY ALL").fetchall() == mart_before
-    con.close()
+    assert [_rows(db_path, table) for table in tables] == before
+
+
+def test_failed_build_is_not_published_by_the_next_source(tmp_path, monkeypatch):
+    """After a failed ``ezb`` build, a ``bundesbank`` build still exports the ``ezb`` series."""
+    monkeypatch.chdir(tmp_path)
+    db_path = tmp_path / "warehouse.duckdb"
+
+    def build(source, indicator_id, asof, value, name="before"):
+        """Write one raw SDMX file and build its source.
+
+        :param source: ``ezb`` or ``bundesbank``.
+        :param indicator_id: Series key.
+        :param asof: Vintage of the raw file.
+        :param value: Observation for January 2026; empty means no value.
+        :param name: Indicator name in the config.
+        """
+        raw_dir = tmp_path / "data" / "raw" / source / indicator_id
+        raw_dir.mkdir(parents=True, exist_ok=True)
+        (raw_dir / f"{asof}.csv").write_text(f"TIME_PERIOD,OBS_VALUE\n2026-01,{value}\n")
+        entry = {**CONFIG["series"][0], "indicator_id": indicator_id, "indicator_name": name}
+        config = {"series": [{**entry, "flow": "FM", "key": indicator_id}]}
+        build_module.build(source, config, db_path, asof=date.fromisoformat(asof))
+
+    build("ezb", "a", "2026-07-26", "1.0")
+    tables = ("stg_ezb", "dim_indicator")
+    before = [_rows(db_path, table) for table in tables]
+
+    with pytest.raises(build_module.QualityCheckError, match="stg_ezb.*: a$"):
+        build("ezb", "a", "2026-07-27", "", name="after")
+    assert [_rows(db_path, table) for table in tables] == before
+
+    build("bundesbank", "z", "2026-07-27", "2.0")
+    parquet = tmp_path / "data" / "marts" / "mart_indicators.parquet"
+    exported = duckdb.sql(f"SELECT indicator_id FROM '{parquet}' ORDER BY ALL").fetchall()
+    assert exported == [("a",), ("z",)]

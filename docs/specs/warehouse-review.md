@@ -13,8 +13,8 @@ Use fixtures and temporary directories only. Run uv run --locked pytest -q. Do n
 ## Learnings
 
 - `build()` in `pipeline/build.py` runs `check_staging` on `stg_all` and `check_coverage` on `stg_<source>` before the mart, and `run_quality_checks` on the mart before the export; all raise `QualityCheckError`, which stops the ETL job before upload and deploy.
-- A failed staging or coverage check leaves the old mart and Parquet files in place, but `raw_*`, `stg_*`, `seed_indicator` and `dim_indicator` are already updated, so a later build of another source publishes the gap (#19).
-- `check_staging` also rejects an `indicator_id` listed twice in `dim_indicator`; in a persisted warehouse every build then fails until the corrected source is rebuilt.
+- `build()` commits only after all checks pass, so a failed build leaves `warehouse.duckdb` and the Parquet files as before (#19); keep new database changes before that `commit`.
+- `check_staging` also rejects an `indicator_id` listed twice in `dim_indicator`; a warehouse that already holds one (built before #19) fails every build until the corrected source is rebuilt.
 - In `tests/test_build_quality.py`, `_built` builds a valid warehouse from the Eurostat fixture and `_staged` replaces `stg_all` with given rows; an extra `stg_*` table is picked up by `build()`.
 - Every `stg_*` model drops rows without a value; Destatis, BA, ifo and ZEW also drop unknown period formats, so a series with only such rows fails `check_coverage`.
 - The period macros in `sql/staging/_destatis_macros.sql` are shared by Destatis, BA, ifo and ZEW; `LIKE '_'` matches any character, so branch order matters and must stay the same in both macros for the ISO day and quarter patterns.
