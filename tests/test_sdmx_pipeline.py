@@ -13,7 +13,6 @@ from datetime import date
 from pathlib import Path
 
 import duckdb
-import pytest
 
 from pipeline import build as build_module
 
