@@ -4,3 +4,4 @@
 - #11: coverage is checked on `stg_<source>` of the requested source, not `stg_all`; an empty `series` list fails.
 - #12: `destatis_period_to_date` tests day, quarter, month in that order; a period that matches one of these ISO shapes but cannot be parsed (`2026-01-Q1`) stops the build.
 - #13: `gdp_vol_de` keeps `CLV_PCH_PRE` (values unchanged) and is labeled as percentage change on the previous quarter; the `indicator_id` stays.
+- #14: the release symlink target is the bare file name (it must resolve inside the `/data` mount); rollback takes the versioned file before the active one by name.

@@ -1,7 +1,7 @@
 ---
-next_role: WORKER
+next_role: REVIEWER
 current_issue: 14
-current_pr: null
+current_pr: 22
 integration_branch: agents/warehouse-review
 issues: [10, 11, 12, 13, 14]
 ---
@@ -20,16 +20,17 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 ## In progress
 
-- Nothing.
+- Issue **#14**: PR #22 (`issue-14-relative-release-symlink`) awaits review.
 
 ## Next step
 
-- Implement issue **#14** (relative DuckDB release symlink with switch and rollback test) as `WORKER`.
+- Review PR #22 for issue **#14** as `REVIEWER`.
 
 ## Open questions / decisions taken
 
 - Open for operational acceptance: unchecked against live data whether every table yields one value per period (see `pipeline/config/destatis.yml`); if not, the build now stops.
 - Open for operational acceptance: any configured series without observations now stops the ETL (not checked against live data).
+- Open for operational acceptance: rollback command not tried on a VPS; `DEPLOY_PATH` is now quoted in `etl.yml`, so a `~/...` value would stop the deploy before the switch.
 - Follow-ups outside this relay run: #16 (`indicator_id` registered by two sources), #17 (add ruff, fix 3 existing findings), #19 (roll back staging tables when a check fails).
 
 ## Known pitfalls
