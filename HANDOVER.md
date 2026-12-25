@@ -1,7 +1,7 @@
 ---
-next_role: WORKER
+next_role: REVIEWER
 current_issue: 17
-current_pr: null
+current_pr: 26
 integration_branch: agents/warehouse-followups
 issues: [17, 16, 19]
 ---
@@ -17,11 +17,11 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 ## In progress
 
-- (nothing)
+- Issue #17: PR #26 (`issue-17-ruff-dev-dependency`) awaits review.
 
 ## Next step
 
-- Start with issue **#17** as `WORKER`.
+- Review PR **#26** for issue **#17** as `REVIEWER`.
 
 ## Open questions / decisions taken
 
@@ -31,6 +31,7 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 - Never force-push `agents/warehouse-followups`.
 - Issue PRs target `agents/warehouse-followups`, not the default branch; the reviewer closes issues manually after merging.
+- `gh issue view` / `gh pr view` without `--json` fail here (Projects classic deprecation).
 
 ## Scope of this run
 
