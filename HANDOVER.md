@@ -1,7 +1,7 @@
 ---
-next_role: REVIEWER
-current_issue: 16
-current_pr: 27
+next_role: WORKER
+current_issue: 19
+current_pr: null
 integration_branch: agents/warehouse-followups
 issues: [17, 16, 19]
 ---
@@ -14,14 +14,15 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 ## Done
 
 - #17: PR #26 merged; `uv run --locked ruff check .` works and is clean.
+- #16: PR #27 merged; `check_staging` rejects an `indicator_id` listed more than once.
 
 ## In progress
 
-- #16: PR #27 open, waiting for review.
+- Nothing.
 
 ## Next step
 
-- Review PR #27 (issue **#16**) as `REVIEWER`.
+- Implement issue **#19** as `WORKER`: roll back staging tables when a build check fails.
 
 ## Open questions / decisions taken
 
