@@ -1,7 +1,7 @@
 ---
-next_role: REVIEWER
-current_issue: 17
-current_pr: 26
+next_role: WORKER
+current_issue: 16
+current_pr: null
 integration_branch: agents/warehouse-followups
 issues: [17, 16, 19]
 ---
@@ -13,15 +13,15 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 ## Done
 
-- (nothing yet — relay initialized)
+- #17: PR #26 merged; `uv run --locked ruff check .` works and is clean.
 
 ## In progress
 
-- Issue #17: PR #26 (`issue-17-ruff-dev-dependency`) awaits review.
+- (nothing)
 
 ## Next step
 
-- Review PR **#26** for issue **#17** as `REVIEWER`.
+- Implement issue **#16** as `WORKER`.
 
 ## Open questions / decisions taken
 
