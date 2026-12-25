@@ -194,11 +194,9 @@ def test_build_fails_before_export(tmp_path, monkeypatch, indicator_id, message)
     [
         ({"ecb_a": ""}, "ecb_a"),
         ({"ecb_a": "2.0", "ecb_b": ""}, "ecb_b"),
-        # eurostat already stages this id, which must not cover for the requested source.
-        ({"hicp_manr_de": ""}, "hicp_manr_de"),
         ({}, r"\(none configured\)"),
     ],
-    ids=["empty-source", "missing-series", "id-of-other-source", "no-series"],
+    ids=["empty-source", "missing-series", "no-series"],
 )
 def test_build_fails_on_missing_observations(tmp_path, monkeypatch, observations, missing):
     """A requested source or series without observations fails before the export."""
@@ -224,6 +222,16 @@ def test_build_fails_on_missing_observations(tmp_path, monkeypatch, observations
     con.close()
 
 
+def test_coverage_ignores_other_staging_tables():
+    """Rows that only ``stg_all`` holds must not cover for the requested source."""
+    con = duckdb.connect()
+    con.execute("CREATE TABLE stg_ezb (indicator_id TEXT)")
+    con.execute("CREATE VIEW stg_all AS SELECT 'ecb_a' AS indicator_id")
+    with pytest.raises(build_module.QualityCheckError, match="stg_ezb.*: ecb_a$"):
+        build_module.check_coverage(con, "ezb", [{"indicator_id": "ecb_a"}])
+    con.close()
+
+
 def test_build_fails_on_xlsx_series_without_periods(tmp_path, monkeypatch):
     """An XLSX series that yields no row at all is named like any other gap."""
     monkeypatch.chdir(tmp_path)
@@ -240,3 +248,26 @@ def test_build_fails_on_xlsx_series_without_periods(tmp_path, monkeypatch):
         build_module.build("ifo", config, tmp_path / "warehouse.duckdb", asof=date(2026, 7, 26))
 
     assert not (tmp_path / "data" / "marts").exists()
+
+
+def test_build_fails_on_indicator_id_of_two_sources(tmp_path, monkeypatch):
+    """A second source registering an ``indicator_id`` fails before mart and export."""
+    db_path = _built(tmp_path, monkeypatch)
+    marts = tmp_path / "data" / "marts"
+    shutil.rmtree(marts)
+    raw_dir = tmp_path / "data" / "raw" / "ezb" / "hicp_manr_de"
+    raw_dir.mkdir(parents=True)
+    # A later vintage, so only the double registration can stop the build.
+    (raw_dir / "2026-07-27.csv").write_text("TIME_PERIOD,OBS_VALUE\n2026-01,9.0\n")
+    series = [{**CONFIG["series"][0], "flow": "FM", "key": "x"}]
+    con = duckdb.connect(str(db_path))
+    mart_before = con.execute("SELECT * FROM mart_indicators ORDER BY ALL").fetchall()
+    con.close()
+
+    with pytest.raises(build_module.QualityCheckError, match="more than once: hicp_manr_de$"):
+        build_module.build("ezb", {"series": series}, db_path, asof=date(2026, 7, 27))
+
+    assert not marts.exists()
+    con = duckdb.connect(str(db_path))
+    assert con.execute("SELECT * FROM mart_indicators ORDER BY ALL").fetchall() == mart_before
+    con.close()
