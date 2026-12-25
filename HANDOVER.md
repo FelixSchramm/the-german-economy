@@ -31,3 +31,8 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 - Never force-push `agents/warehouse-followups`.
 - Issue PRs target `agents/warehouse-followups`, not the default branch; the reviewer closes issues manually after merging.
+
+## Scope of this run
+
+- Offline tests with synthetic data only: no provider requests, credentials, uploads, deployment or workflow runs.
+- #23 and #24 (VPS deployment) are out of scope.
