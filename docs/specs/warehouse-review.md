@@ -20,3 +20,5 @@ Use fixtures and temporary directories only. Run uv run --locked pytest -q. Do n
 - `test_period_macros` in `tests/test_destatis_pipeline.py` runs the macros alone on an in-memory DuckDB; add new period formats there.
 - Labels and units in `pipeline/config/<source>.yml` are free text that nothing checks against the requested filters; `_refresh_seed` in `pipeline/build.py` rewrites them per source on every build, so a label fix needs no migration.
 - `test_gdp_vol_de_metadata_matches_unit` in `tests/test_eurostat_pipeline.py` shows how to test the real config offline.
+- `tests/test_deploy_symlink.py` runs the real deploy step of `etl.yml` and the rollback command from `deploy/README.md` with stand-ins for `ssh`, `rsync`, `date` and `docker`; it finds them by `ln -sfn` and `readlink warehouse.duckdb`, so the rollback command must stay on one line.
+- `deploy/app.py` opens the DuckDB file per request, so a symlink switch or rollback takes effect without an API restart.
