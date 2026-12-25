@@ -44,8 +44,9 @@ docker compose -f deploy/docker-compose.yml up -d
 
 The ETL (GitHub Actions, see the workflow) uploads each build with `rsync` as
 `warehouse.<STAMP>.duckdb` (UTC timestamp) into the data directory
-(`DEPLOY_PATH` in the workflow, `WAREHOUSE_DIR` for Compose). It then points the
-`warehouse.duckdb` symlink at that file:
+(`DEPLOY_PATH` in the workflow, `WAREHOUSE_DIR` for Compose). Set `DEPLOY_PATH` to
+an absolute path; a leading `~` is not expanded and stops the deploy before the
+switch. The ETL then points the `warehouse.duckdb` symlink at that file:
 
 ```bash
 cd "$DEPLOY_PATH" && ln -sfn "warehouse.<STAMP>.duckdb" warehouse.duckdb
