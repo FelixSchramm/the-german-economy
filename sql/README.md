@@ -44,6 +44,12 @@ Before the mart is built, `check_staging` in `build.py` stops the run if
 `check_coverage` also stops it if `stg_<source>` of the requested source is empty or
 lacks a configured series; other sources are not required.
 
+`build()` changes the warehouse in one transaction: a run that fails a check (or
+stops on any other error before the export) leaves `warehouse.duckdb` as it was.
+A config change that is only valid once two sources are rebuilt, such as swapping an
+`indicator_id` between them, therefore fails in either order: delete `warehouse.duckdb`
+and rebuild every source with `--no-extract`.
+
 ## Weitere Quellen anbinden
 
 1. `staging/stg_<source>.sql` erstellen, das genau die Spalten `indicator_id`,

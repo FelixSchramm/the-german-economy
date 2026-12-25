@@ -574,6 +574,9 @@ def build(
 
     con = duckdb.connect(str(db_path))
     try:
+        # One transaction: close() discards it unless committed, so a failed build cannot
+        # leave a gap behind that a later build of another source would publish.
+        con.begin()
         # Die JSON-Funktionen sind im DuckDB-Python-Build eingebaut; kein Download.
         _ensure_seed_table(con)
 
@@ -614,6 +617,8 @@ def build(
 
         # Qualitaetspruefungen (Abbruch bei Verletzung) + Parquet-Archiv.
         run_quality_checks(con)
+        # Commit first: the Parquet files must not hold rows that could still roll back.
+        con.commit()
         export_marts(con, export_dir or Path("data") / "marts")
     finally:
         con.close()
