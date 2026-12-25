@@ -46,6 +46,9 @@ lacks a configured series; other sources are not required.
 
 `build()` changes the warehouse in one transaction: a run that fails a check (or
 stops on any other error before the export) leaves `warehouse.duckdb` as it was.
+A config change that is only valid once two sources are rebuilt, such as swapping an
+`indicator_id` between them, therefore fails in either order: delete `warehouse.duckdb`
+and rebuild every source with `--no-extract`.
 
 ## Weitere Quellen anbinden
 
