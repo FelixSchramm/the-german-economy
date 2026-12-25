@@ -1,7 +1,7 @@
 ---
-next_role: WORKER
+next_role: REVIEWER
 current_issue: 16
-current_pr: null
+current_pr: 27
 integration_branch: agents/warehouse-followups
 issues: [17, 16, 19]
 ---
@@ -17,11 +17,11 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 ## In progress
 
-- (nothing)
+- #16: PR #27 open, waiting for review.
 
 ## Next step
 
-- Implement issue **#16** as `WORKER`.
+- Review PR #27 (issue **#16**) as `REVIEWER`.
 
 ## Open questions / decisions taken
 
