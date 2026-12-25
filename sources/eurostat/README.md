@@ -43,6 +43,13 @@ Filter auf Deutschland über `geo=DE`.
 
 ## DuckDB-Anbindungsplan
 
+> **Status: umgesetzt** (Issue #1). Code: [`pipeline/extract/eurostat.py`](../../pipeline/extract/eurostat.py),
+> [`sql/staging/stg_eurostat.sql`](../../sql/staging/stg_eurostat.sql). Konfiguration
+> der Reihen: [`pipeline/config/eurostat.yml`](../../pipeline/config/eurostat.yml).
+> Details siehe [`pipeline/README.md`](../../pipeline/README.md). Abweichung vom Plan:
+> Rohdateien liegen unter `data/raw/eurostat/<indicator_id>/<asof>.json` (statt
+> `<code>`), damit mehrere Filtervarianten desselben Datasets kollisionsfrei sind.
+
 Siehe [`ARCHITECTURE.md`](../../ARCHITECTURE.md). Konkret:
 
 1. **Extract** `pipeline/extract/eurostat.py`: je Dataset-Code aus

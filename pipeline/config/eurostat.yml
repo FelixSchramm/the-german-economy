@@ -1,0 +1,66 @@
+# Eurostat-Reihen fuer das Warehouse.
+#
+# Jeder Eintrag pinnt alle Dimensionen ausser "time" auf genau eine Kategorie
+# (ueber "params" + geo), sodass in der JSON-stat-Antwort nur die Zeitachse
+# variiert. Das haelt das Entpacken im Staging trivial (flacher Index == Zeit-
+# Index). Neue Reihen kommen ohne Codeaenderung durch Ergaenzen dieser Liste dazu.
+#
+# Doku der Quelle: sources/eurostat/README.md
+
+base_url: https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/
+
+series:
+  - indicator_id: hicp_manr_de
+    dataset_code: prc_hicp_manr
+    indicator_name: "HVPI, Jahresrate (Deutschland)"
+    geo: DE
+    unit: "%"
+    adjustment: nsa
+    update_rhythm: monthly
+    description: "Harmonisierter Verbraucherpreisindex, Veraenderung zum Vorjahresmonat"
+    params:
+      coicop: CP00
+      unit: RCH_A
+
+  # CLV_PCH_PRE is kept so the published values do not change; only the labels were
+  # corrected to say what it returns: the percentage change on the previous quarter.
+  - indicator_id: gdp_vol_de
+    dataset_code: namq_10_gdp
+    indicator_name: "BIP, Volumen, prozentuale Veraenderung zum Vorquartal (Deutschland)"
+    geo: DE
+    unit: "%"
+    adjustment: sca
+    update_rhythm: quarterly
+    description: "Bruttoinlandsprodukt, kettenverkettetes Volumen, saison- und kalenderbereinigt, prozentuale Veraenderung zum Vorquartal"
+    params:
+      na_item: B1GQ
+      unit: CLV_PCH_PRE
+      s_adj: SCA
+
+  - indicator_id: unemp_rate_de
+    dataset_code: une_rt_m
+    indicator_name: "Arbeitslosenquote (ILO, Deutschland)"
+    geo: DE
+    unit: "%"
+    adjustment: sa
+    update_rhythm: monthly
+    description: "Arbeitslosenquote nach ILO-Konzept, saisonbereinigt, insgesamt"
+    params:
+      unit: PC_ACT
+      s_adj: SA
+      age: TOTAL
+      sex: T
+
+  - indicator_id: ind_prod_de
+    dataset_code: sts_inpr_m
+    indicator_name: "Industrieproduktion (Deutschland)"
+    geo: DE
+    unit: "Index 2021=100"
+    adjustment: sca
+    update_rhythm: monthly
+    description: "Produktion im Produzierenden Gewerbe, saison- und kalenderbereinigt"
+    params:
+      nace_r2: B-D
+      indic_bt: PROD
+      unit: I21
+      s_adj: SCA

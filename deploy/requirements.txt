@@ -1,0 +1,4 @@
+# Laufzeit-Abhaengigkeiten der Serving-API (getrennt von der ETL-Pipeline).
+fastapi>=0.115
+uvicorn[standard]>=0.30
+duckdb>=1.5.5

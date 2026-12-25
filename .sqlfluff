@@ -1,0 +1,16 @@
+[sqlfluff]
+dialect = duckdb
+max_line_length = 100
+# RF04: "value"/"freq"/"source" sind verbindliche Schema-Spalten (ARCHITECTURE.md).
+# RF06: "asof" muss gequotet bleiben (ASOF ist ein DuckDB-Keyword).
+exclude_rules = references.keywords, references.quoting
+
+[sqlfluff:indentation]
+indented_joins = false
+indented_using_on = true
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = upper
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower

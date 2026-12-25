@@ -1,0 +1,45 @@
+# ifo-Geschaeftsklima-Reihen fuer das Warehouse (XLSX-Download, kein API).
+#
+# WICHTIG: Das XLSX-Layout (Blattname, erste Datenzeile, Spalten) ist ohne die
+# reale Datei nicht gesichert. "sheet", "first_data_row", "time_col" und die
+# "value_col" je Reihe sind an einer heruntergeladenen gsk-d-<YYYYMM>.xlsx zu
+# verifizieren (Mehrfach-Header / mehrere Blaetter beachten).
+#
+# Alle Reihen stammen aus derselben Datei (unterschiedliche Wertspalten). Der
+# Extractor laedt sie ueber das Datums-Muster mit 404-Fallback auf Vormonate.
+
+url_template: "https://www.ifo.de/sites/default/files/secure/timeseries/gsk-d-{yyyymm}.xlsx"
+fallback_months: 3
+
+# Layout — verifizieren:
+sheet: null            # null = aktives Blatt; sonst Blattname setzen
+first_data_row: 2      # erste Datenzeile (1-basiert)
+time_col: A            # Zeitspalte (Spaltenbuchstabe)
+
+series:
+  - indicator_id: ifo_klima
+    value_col: B
+    indicator_name: "ifo Geschaeftsklima (Deutschland)"
+    geo: DE
+    unit: "Index 2015=100"
+    adjustment: sca
+    update_rhythm: monthly
+    description: "ifo Geschaeftsklimaindex, saison- und kalenderbereinigt"
+
+  - indicator_id: ifo_lage
+    value_col: C
+    indicator_name: "ifo Geschaeftslage (Deutschland)"
+    geo: DE
+    unit: "Index 2015=100"
+    adjustment: sca
+    update_rhythm: monthly
+    description: "ifo Teilindex aktuelle Geschaeftslage"
+
+  - indicator_id: ifo_erwartung
+    value_col: D
+    indicator_name: "ifo Geschaeftserwartungen (Deutschland)"
+    geo: DE
+    unit: "Index 2015=100"
+    adjustment: sca
+    update_rhythm: monthly
+    description: "ifo Teilindex Geschaeftserwartungen"

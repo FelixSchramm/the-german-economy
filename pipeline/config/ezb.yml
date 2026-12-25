@@ -1,0 +1,51 @@
+# EZB-Reihen fuer das Warehouse (SDMX-REST, keine Auth).
+#
+# Jede Reihe ist ein voll spezifizierter Series-Key (keine Wildcards), sodass je
+# Rohdatei genau eine Reihe geliefert wird. Die Keys stammen aus der Quellen-Doku
+# (sources/ezb-data-portal/README.md) und sind dort dokumentiert.
+#
+# Neue Reihen kommen ohne Codeaenderung durch Ergaenzen dieser Liste dazu.
+
+base_url: https://data-api.ecb.europa.eu/service/
+format: csvdata
+
+series:
+  - indicator_id: ecb_mrr
+    flow: FM
+    key: D.U2.EUR.4F.KR.MRR_FR.LEV
+    indicator_name: "EZB-Hauptrefinanzierungssatz"
+    geo: EA
+    unit: "%"
+    adjustment: nsa
+    update_rhythm: irregular
+    description: "Zinssatz der Hauptrefinanzierungsgeschaefte (Leitzins), Niveau"
+
+  - indicator_id: ecb_dfr
+    flow: FM
+    key: D.U2.EUR.4F.KR.DFR.LEV
+    indicator_name: "EZB-Einlagesatz"
+    geo: EA
+    unit: "%"
+    adjustment: nsa
+    update_rhythm: irregular
+    description: "Zinssatz der Einlagefazilitaet, Niveau"
+
+  - indicator_id: ecb_estr
+    flow: EST
+    key: B.EU000A2X2A25.WT
+    indicator_name: "Euro Short-Term Rate (€STR)"
+    geo: EA
+    unit: "%"
+    adjustment: nsa
+    update_rhythm: daily
+    description: "Euro-Tagesgeldsatz (€STR), gewichteter Durchschnittssatz"
+
+  - indicator_id: eur_usd_ecb
+    flow: EXR
+    key: D.USD.EUR.SP00.A
+    indicator_name: "Wechselkurs EUR/USD (EZB-Referenzkurs)"
+    geo: EA
+    unit: "USD je EUR"
+    adjustment: nsa
+    update_rhythm: daily
+    description: "EZB-Referenzkurs US-Dollar je Euro, taeglich"

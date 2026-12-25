@@ -1,0 +1,32 @@
+# ZEW-Konjunkturerwartungen fuer das Warehouse (XLSX, kein API, Scraping).
+#
+# WICHTIG: Kein stabiles URL-Muster — der Extractor scrapt den XLSX-Link von der
+# Themenseite. Das XLSX-Layout (Blatt, erste Datenzeile, Spalten) ist ohne die
+# reale Datei nicht gesichert und an einer heruntergeladenen Datei zu
+# verifizieren. Absicherung/lange Reihen: IWH-Spiegel (siehe Quellen-README).
+
+topic_url: "https://www.zew.de/das-zew/aktuelles/zew-konjunkturerwartungen"
+
+# Layout — verifizieren:
+sheet: null
+first_data_row: 2
+time_col: A
+
+series:
+  - indicator_id: zew_erwartungen
+    value_col: B
+    indicator_name: "ZEW-Konjunkturerwartungen (Deutschland)"
+    geo: DE
+    unit: "Saldo"
+    adjustment: nsa
+    update_rhythm: monthly
+    description: "ZEW-Konjunkturerwartungen, Saldo (6-Monats-Ausblick)"
+
+  - indicator_id: zew_lage
+    value_col: C
+    indicator_name: "ZEW-Lageeinschaetzung (Deutschland)"
+    geo: DE
+    unit: "Saldo"
+    adjustment: nsa
+    update_rhythm: monthly
+    description: "ZEW-Einschaetzung der aktuellen Konjunkturlage, Saldo"

@@ -1,0 +1,44 @@
+# Bundesbank-Reihen fuer das Warehouse (SDMX-REST, keine Auth).
+#
+# Jede Reihe ist ein voll spezifizierter Series-Key (keine Wildcards), sodass je
+# Rohdatei genau eine Reihe geliefert wird.
+#
+# Aktiv sind die in der Quellen-Doku dokumentierten, sicheren Wechselkurs-Keys
+# (Muster BBEX3 D.<Waehrung>.EUR.BB.AC.000). Zins- und Zahlungsbilanzreihen
+# (BBSIS/BBDB2) haben laut Doku "diverse" Keys, die ohne Live-Zugriff nicht
+# verifizierbar sind; sie sind unten als TODO-Platzhalter vermerkt und vor
+# Aktivierung am Statistikportal zu bestaetigen (Stolperstein aus Issue #3).
+
+base_url: https://api.statistiken.bundesbank.de/rest/
+format: csv
+
+series:
+  - indicator_id: eur_usd_bbk
+    flow: BBEX3
+    key: D.USD.EUR.BB.AC.000
+    indicator_name: "Wechselkurs EUR/USD (Bundesbank)"
+    geo: DE
+    unit: "USD je EUR"
+    adjustment: nsa
+    update_rhythm: daily
+    description: "Referenzkurs US-Dollar je Euro, taeglich"
+
+  - indicator_id: eur_gbp_bbk
+    flow: BBEX3
+    key: D.GBP.EUR.BB.AC.000
+    indicator_name: "Wechselkurs EUR/GBP (Bundesbank)"
+    geo: DE
+    unit: "GBP je EUR"
+    adjustment: nsa
+    update_rhythm: daily
+    description: "Referenzkurs Britisches Pfund je Euro, taeglich"
+
+# TODO (Keys am Statistikportal verifizieren, dann aktivieren):
+#   - indicator_id: umlaufsrendite
+#     flow: BBSIS
+#     key: <zu verifizieren>            # Umlaufsrendite/Zinsen
+#     ...
+#   - indicator_id: leistungsbilanz
+#     flow: BBDB2
+#     key: <zu verifizieren>            # Zahlungs-/Leistungsbilanz
+#     ...

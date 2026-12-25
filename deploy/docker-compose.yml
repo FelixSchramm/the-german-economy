@@ -1,0 +1,35 @@
+# Deployment-Stack fuer den Hetzner-VPS (ADR-0004): FastAPI + Caddy.
+# Die DuckDB-Datei liegt auf einem Host-Volume und wird per rsync/Symlink-Swap
+# aktualisiert (siehe .github/workflows/etl.yml). Caddy terminiert TLS.
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    environment:
+      WAREHOUSE_DB: /data/warehouse.duckdb
+    volumes:
+      # Host-Verzeichnis mit warehouse.duckdb (Symlink auf den aktiven Stand),
+      # read-only in den Container gemountet.
+      - ${WAREHOUSE_DIR:-/srv/german-economy/data}:/data:ro
+    expose:
+      - "8000"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

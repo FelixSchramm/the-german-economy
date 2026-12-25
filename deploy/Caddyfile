@@ -1,0 +1,6 @@
+# Caddy: automatische TLS-Zertifikate + Reverse Proxy auf die FastAPI-App.
+# Domain als Umgebungsvariable (DOMAIN) setzen; Cloudflare davor (ADR-0003).
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy api:8000
+}

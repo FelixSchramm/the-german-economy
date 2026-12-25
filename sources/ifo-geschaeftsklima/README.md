@@ -37,6 +37,19 @@ sechs Monate. Bildet die BIP-Entwicklung eng ab.
 
 ## DuckDB-Anbindungsplan
 
+> **Status: umgesetzt (Extractor + Transform), XLSX-Layout live zu verifizieren**
+> (Issue #6). Code: [`pipeline/extract/ifo.py`](../../pipeline/extract/ifo.py)
+> (XLSX-Download ueber Datums-Muster mit 404-Fallback auf Vormonate),
+> [`sql/staging/stg_ifo.sql`](../../sql/staging/stg_ifo.sql). Reihen (Klima/Lage/
+> Erwartungen aus einer Datei): [`pipeline/config/ifo.yml`](../../pipeline/config/ifo.yml).
+> XLSX wird mit openpyxl gelesen (DuckDB-`read_xlsx` braeuchte die nicht ueberall
+> ladbare Excel-Extension).
+>
+> **Offen (ohne Originaldatei nicht gesichert):** `sheet`, `first_data_row`,
+> `time_col` und die `value_col` je Reihe — an einer echten `gsk-d-<YYYYMM>.xlsx`
+> verifizieren (Mehrfach-Header/mehrere Blaetter). Der Transform (Datumszellen →
+> Monatsperioden) ist offline gegen ein Fixture getestet.
+
 Siehe [`ARCHITECTURE.md`](../../ARCHITECTURE.md). Konkret:
 
 1. **Extract** `pipeline/extract/ifo.py`: aktuelle XLSX über das Datums-Muster

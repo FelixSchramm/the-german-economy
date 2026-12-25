@@ -44,8 +44,17 @@ Neben der thematischen Quellenübersicht in `data-sources/` gibt es eine
   **DuckDB-Warehouse** (raw → staging → mart) für die wichtigsten Indikatoren.
 - [`sources/`](./sources/) — je Datenquelle ein Ordner mit enthaltenen Daten,
   Zugriffsweg und konkretem DuckDB-Anbindungsplan.
+- [`pipeline/`](./pipeline/) — die ETL (Extract + Load/Transform); CLI
+  `python pipeline/run.py --source <name>`.
+- [`deploy/`](./deploy/) — Serving-API (FastAPI `/health`) + Docker Compose/Caddy
+  (ADR-0004); ETL-Workflow unter [`.github/workflows/etl.yml`](./.github/workflows/etl.yml).
 
-Die Umsetzung wird über GitHub-Issues (ein Issue je Quelle) gesteuert.
+**Umsetzungsstand:** Alle sieben Kern-Quellen (Eurostat, EZB, Bundesbank,
+Destatis, Bundesagentur für Arbeit, ifo, ZEW) sind an das Warehouse angebunden;
+Build inkl. Qualitätsprüfungen und Parquet-Export läuft. Auth-Quellen (Destatis,
+BA) und die dateibasierten (ifo/ZEW) tragen für die genauen Zugangs-/Layout-Details
+„live zu verifizieren"-Markierungen (siehe jeweilige `sources/*/README.md`). Die
+Umsetzung wird über GitHub-Issues (ein Issue je Quelle) gesteuert.
 
 ## Prinzipien
 

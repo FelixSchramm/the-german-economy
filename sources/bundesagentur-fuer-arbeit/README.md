@@ -42,6 +42,19 @@ sozialversicherungspflichtige Beschäftigung, Kurzarbeit.
 
 ## DuckDB-Anbindungsplan
 
+> **Status: umgesetzt (Extractor + Transform), Identifier live zu verifizieren**
+> (Issue #5). Code: [`pipeline/extract/ba.py`](../../pipeline/extract/ba.py)
+> (Key-Auth-GET, JSON-Roh-Ablage), [`sql/staging/stg_ba.sql`](../../sql/staging/stg_ba.sql)
+> (nutzt die geteilten deutschen Perioden-Makros). Reihen (Start: ALO-Prototyp):
+> [`pipeline/config/ba.yml`](../../pipeline/config/ba.yml). Zugang via Secret
+> `BA_API_KEY`, Header-Name konfigurierbar.
+>
+> **Offen (API jung, ohne Live-Zugriff nicht gesichert):** Endpunkt-URLs,
+> Auth-Header und JSON-Antwortstruktur (`records_path` / `time_key` /
+> `value_key`) — an der API-Doku bzw. am ALO-Prototyp verifizieren, dann weitere
+> Produkte (BST, STEA) ergaenzen. XLSX-Fallback bleibt Rueckfalloption. Der
+> Transform ist offline gegen ein Fixture getestet.
+
 Siehe [`ARCHITECTURE.md`](../../ARCHITECTURE.md). Konkret:
 
 1. **Zugang klären:** API-Doku-Seiten prüfen, ggf. Key/Client im BA-Serviceportal
