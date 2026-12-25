@@ -23,7 +23,3 @@ store.
 
 The data process follows the CRISP-DM methodology. The repository is public:
 keep internal references, credentials and private data out of it.
-
-## Integration work on agents/warehouse-review
-
-For every assignment in this run read [the integration spec](docs/specs/warehouse-review.md) before coding. Keep changes and PRs on the assigned integration and feature branches. No default branch merges, deployments or external notifications. Keep credentials and user data out of all changes and reports.
