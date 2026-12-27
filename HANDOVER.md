@@ -1,7 +1,7 @@
 ---
-next_role: WORKER
+next_role: REVIEWER
 current_issue: 23
-current_pr: null
+current_pr: 40
 integration_branch: agents/open-sources
 issues: [2, 3, 1, 6, 7, 24, 23]
 ---
@@ -22,11 +22,11 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 ## In progress
 
-- None.
+- Issue **#23** ("Prune old warehouse releases on the VPS"): PR **#40** open on `issue-23-prune-releases`, awaiting review.
 
 ## Next step
 
-- Start issue **#23** ("Prune old warehouse releases on the VPS") as `WORKER`.
+- Review and merge PR **#40** (`issue-23-prune-releases` into `agents/open-sources`) as `REVIEWER`, then close issue **#23**.
 
 ## Open questions / decisions taken
 
