@@ -125,6 +125,12 @@ def test_extract_requests_keys_eurostat_serves(tmp_path, monkeypatch):
     requested = {}
 
     def fake_get(url, params):
+        """Record the request instead of calling the source.
+
+        :param url: Requested URL; its last segment is the dataset code.
+        :param params: Requested query parameters.
+        :return: Stand-in response with an empty body.
+        """
         requested[url.rsplit("/", 1)[1]] = params
         return SimpleNamespace(text="{}")
 
