@@ -326,7 +326,7 @@ def test_prune_refuses_invalid_active_symlink(tmp_path, link_mode):
         assert (tmp_path / f"warehouse.{stamp}.duckdb").exists()
 
 
-@pytest.mark.parametrize("bad_keep", ["0", "05", "-1", "abc"])
+@pytest.mark.parametrize("bad_keep", ["", "0", "05", "-1", "abc"])
 def test_prune_rejects_invalid_keep_count(tmp_path, bad_keep):
     """Prune fails without deleting anything when ``keep_count`` is invalid."""
     _touch_releases(tmp_path, MANY_STAMPS)
@@ -334,6 +334,23 @@ def test_prune_rejects_invalid_keep_count(tmp_path, bad_keep):
 
     result = subprocess.run(
         ["sh", str(PRUNE_SCRIPT), str(tmp_path), bad_keep],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode != 0
+    assert len(list(tmp_path.glob("warehouse.*.duckdb"))) == len(MANY_STAMPS)
+
+
+def test_prune_rejects_empty_data_dir(tmp_path, monkeypatch):
+    """An explicit empty ``data_dir`` fails instead of pruning the current directory."""
+    _touch_releases(tmp_path, MANY_STAMPS)
+    (tmp_path / "warehouse.duckdb").symlink_to(f"warehouse.{MANY_STAMPS[-1]}.duckdb")
+    monkeypatch.chdir(tmp_path)
+
+    result = subprocess.run(
+        ["sh", str(PRUNE_SCRIPT), "", "5"],
         check=False,
         capture_output=True,
         text=True,

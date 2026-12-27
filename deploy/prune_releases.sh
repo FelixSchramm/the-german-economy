@@ -6,8 +6,8 @@
 # Usage: prune_releases.sh [data_dir] [keep_count]
 set -eu
 
-data_dir=${1:-.}
-keep=${2:-5}
+data_dir=${1-.}
+keep=${2-5}
 
 case "$keep" in
     ''|*[!0-9]*|0*)
