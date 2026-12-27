@@ -193,11 +193,12 @@ def _serve_zew(monkeypatch, html: str, body: bytes) -> list[str]:
 
 
 def test_zew_extract_selects_the_intended_workbook(tmp_path, monkeypatch):
-    """Another workbook listed first is skipped; a repeated link is not ambiguous."""
+    """Another workbook or data-href is skipped; a repeated link is not ambiguous."""
     workbook = (FIXTURES / "zew" / "zew_erwartungen" / "2026-07-26.xlsx").read_bytes()
     monkeypatch.chdir(tmp_path)
+    data_href = '<a data-href="../div/konjunktur.xlsx?v=0" href="/fileadmin/other.xlsx">Old</a>'
     link = '<a href="../div/konjunktur.xlsx?v=1">Series</a>'
-    requested = _serve_zew(monkeypatch, ZEW_OTHER_LINK + link + link, workbook)
+    requested = _serve_zew(monkeypatch, ZEW_OTHER_LINK + data_href + link + link, workbook)
 
     written = zew.extract(ZEW_YML, asof=date(2026, 12, 27))
 

@@ -23,8 +23,8 @@ from pipeline.extract._common import http_get, raw_path
 
 SOURCE = "zew"
 
-#: Findet alle href-Ziele (einfaches HTML-Scraping).
-_HREF = re.compile(r'href=["\']([^"\']+)["\']', re.IGNORECASE)
+#: Findet alle href-Attribute (einfaches HTML-Scraping; ohne data-href o. ae.).
+_HREF = re.compile(r'(?<![\w:-])href=["\']([^"\']+)["\']', re.IGNORECASE)
 
 
 def load_config(config_path: Path) -> dict:
