@@ -53,7 +53,10 @@ cd "$DEPLOY_PATH" && ln -sfn "warehouse.<STAMP>.duckdb" warehouse.duckdb
 ```
 
 The link target is a bare file name on purpose: the directory is mounted at
-`/data` inside the API container, where a host path would not exist.
+`/data` inside the API container, where a host path would not exist. Because
+the directory (not the individual file) is mounted and `deploy/app.py` opens
+`WAREHOUSE_DB` read-only on each request, no API restart or `docker compose up`
+is needed after a release switch or rollback.
 
 Roll back to the versioned file before the active one (run on the VPS):
 
