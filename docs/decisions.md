@@ -8,3 +8,4 @@
 - #16: any `indicator_id` listed twice in `dim_indicator` fails `check_staging`, also twice within one config file.
 - #19: `build()` runs all database changes in one transaction and commits after the checks, before the Parquet export; already damaged warehouses are not repaired; swapping ids between two sources needs a rebuild from raw files (see `sql/README.md`).
 - #2: M3 is `ecb_m3_yoy`, the annual growth rate (`adjustment: sca`), not the stock level.
+- #2: ECB M3 is stored as the annual growth rate (`ecb_m3_yoy`, `adjustment: sca`), not the stock level; `ecb_mrr` has no rows from 2000-06-28 to 2008-10-14 because the source delivers none.

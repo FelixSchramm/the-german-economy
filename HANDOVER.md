@@ -1,7 +1,7 @@
 ---
-next_role: REVIEWER
-current_issue: 2
-current_pr: 30
+next_role: WORKER
+current_issue: 3
+current_pr: null
 integration_branch: agents/open-sources
 issues: [2, 3, 1, 6, 7, 24, 23]
 ---
@@ -13,15 +13,15 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 ## Done
 
-- (nothing yet — relay initialized)
+- Issue **#2** (ECB, M3 series): PR #30 merged, live run confirmed, issue closed.
 
 ## In progress
 
-- Issue **#2**: PR #30 (branch `issue-2-ezb-m3`) awaits review.
+- (nothing)
 
 ## Next step
 
-- Review PR #30 as `REVIEWER`.
+- Implement issue **#3** (Bundesbank SDMX) as `WORKER`.
 
 ## Open questions / decisions taken
 
