@@ -1,7 +1,7 @@
 ---
-next_role: REVIEWER
-current_issue: 3
-current_pr: 32
+next_role: WORKER
+current_issue: 1
+current_pr: null
 integration_branch: agents/open-sources
 issues: [2, 3, 1, 6, 7, 24, 23]
 ---
@@ -14,18 +14,19 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 ## Done
 
 - Issue **#2** (ECB, M3 series): PR #30 merged, live run confirmed, issue closed.
+- Issue **#3** (Bundesbank SDMX): PR #32 merged without review changes, live run confirmed, issue closed.
 
 ## In progress
 
-- Issue **#3** (Bundesbank SDMX): PR #32 open, awaiting review.
+- Nothing.
 
 ## Next step
 
-- Review PR #32 as `REVIEWER`.
+- Implement issue **#1** (Eurostat) as `WORKER`; its last section ("Relay scope") defines the remaining work.
 
 ## Open questions / decisions taken
 
-- #3 names `BBDB2` for the balance of payments, but the API metadata describes it as consolidated financial statements. Assumption in PR #32: use `BBFBOPV` (verified live). Owner may still want a `BBDB2` series.
+- #3 named `BBDB2` for the balance of payments; `BBFBOPV` is used instead (see `docs/decisions.md`). Open for the owner: is a `BBDB2` series wanted as well?
 
 ## Known pitfalls
 
