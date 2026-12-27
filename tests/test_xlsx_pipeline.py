@@ -212,8 +212,12 @@ def test_zew_extract_selects_the_intended_workbook(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize(
     "html",
-    [ZEW_OTHER_LINK, ZEW_LINK + ZEW_LINK.replace("?v=1", "?v=2")],
-    ids=["missing", "ambiguous"],
+    [
+        ZEW_OTHER_LINK,
+        '<a href="/fileadmin/not_konjunktur.xlsx">Other</a>',
+        ZEW_LINK + ZEW_LINK.replace("?v=1", "?v=2"),
+    ],
+    ids=["missing", "prefix-collision", "ambiguous"],
 )
 def test_zew_missing_or_ambiguous_link_fails(tmp_path, monkeypatch, html):
     """Without exactly one matching link nothing is downloaded or stored."""

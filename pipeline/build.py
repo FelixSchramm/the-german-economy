@@ -272,30 +272,32 @@ def _read_xlsx_series(
     :raises ValueError: Wenn die Ueberschrift abweicht.
     """
     workbook = load_workbook(path, read_only=True, data_only=True)
-    worksheet = workbook[sheet] if sheet else workbook.active
-    time_idx = column_index_from_string(time_col) - 1
-    value_idx = column_index_from_string(value_col) - 1
+    try:
+        worksheet = workbook[sheet] if sheet else workbook.active
+        time_idx = column_index_from_string(time_col) - 1
+        value_idx = column_index_from_string(value_col) - 1
 
-    # Columns are addressed by letter; a moved column must not load as another series.
-    if header is not None:
-        head = next(worksheet.iter_rows(min_row=first_data_row - 1, values_only=True), ())
-        found = head[value_idx] if value_idx < len(head) else None
-        if found != header:
-            raise ValueError(
-                f"{path}: Spalte {value_col} hat die Ueberschrift {found!r}, "
-                f"erwartet {header!r} (Layout geaendert?)."
-            )
+        # Columns are addressed by letter; a moved column must not load as another series.
+        if header is not None:
+            head = next(worksheet.iter_rows(min_row=first_data_row - 1, values_only=True), ())
+            found = head[value_idx] if value_idx < len(head) else None
+            if found != header:
+                raise ValueError(
+                    f"{path}: Spalte {value_col} hat die Ueberschrift {found!r}, "
+                    f"erwartet {header!r} (Layout geaendert?)."
+                )
 
-    rows: list[tuple[str, float | None]] = []
-    for row in worksheet.iter_rows(min_row=first_data_row, values_only=True):
-        if time_idx >= len(row) or value_idx >= len(row):
-            continue
-        period = _cell_to_period(row[time_idx])
-        if period is None:
-            continue
-        rows.append((period, _cell_to_value(row[value_idx])))
-    workbook.close()
-    return rows
+        rows: list[tuple[str, float | None]] = []
+        for row in worksheet.iter_rows(min_row=first_data_row, values_only=True):
+            if time_idx >= len(row) or value_idx >= len(row):
+                continue
+            period = _cell_to_period(row[time_idx])
+            if period is None:
+                continue
+            rows.append((period, _cell_to_value(row[value_idx])))
+        return rows
+    finally:
+        workbook.close()
 
 
 def _load_raw_xlsx(con: duckdb.DuckDBPyConnection, source: str, config: dict, asof: date) -> None:
