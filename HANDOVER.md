@@ -1,7 +1,7 @@
 ---
-next_role: WORKER
+next_role: REVIEWER
 current_issue: 1
-current_pr: null
+current_pr: 33
 integration_branch: agents/open-sources
 issues: [2, 3, 1, 6, 7, 24, 23]
 ---
@@ -18,15 +18,16 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 ## In progress
 
-- Nothing.
+- Issue **#1** (Eurostat): PR #33 open; two live runs passed, values match Eurostat.
 
 ## Next step
 
-- Implement issue **#1** (Eurostat) as `WORKER`; its last section ("Relay scope") defines the remaining work.
+- Review PR #33 (issue #1) as `REVIEWER`.
 
 ## Open questions / decisions taken
 
 - #3 named `BBDB2` for the balance of payments; `BBFBOPV` is used instead (see `docs/decisions.md`). Open for the owner: is a `BBDB2` series wanted as well?
+- #1: no quality check notices a series that stops updating (the discontinued HICP dataset would have passed). Open for the owner: is a staleness check wanted?
 
 ## Known pitfalls
 
