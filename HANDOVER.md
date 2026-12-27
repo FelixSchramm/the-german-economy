@@ -1,7 +1,7 @@
 ---
-next_role: REVIEWER
-current_issue: 23
-current_pr: 40
+next_role: DONE
+current_issue: null
+current_pr: null
 integration_branch: agents/open-sources
 issues: [2, 3, 1, 6, 7, 24, 23]
 ---
@@ -19,14 +19,15 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 - Issue **#6** (ifo): PR #35 merged (fallback only on 404, non-XLSX responses rejected). The live check was not possible, so #6 is **open on purpose**, as its relay scope asks.
 - Issue **#7** (ZEW): PR #37 merged (review fix `93c3c25` anchored `_HREF` against prefixed attributes like `data-href`), live run confirmed in review, issue closed; follow-up #38 opened for the dead link in `data-sources/02-fruehindikatoren-stimmung.md`.
 - Issue **#24** (drop `docker compose up`): PR #39 merged (review fix `41e82c4` avoided `sys.modules["deploy.app"]` leak and varied `indicator_name` across releases in `tests/test_deploy_symlink.py`), issue closed.
+- Issue **#23** (prune old warehouse releases): PR #40 merged (review fix `874f138` rejects explicit empty `data_dir` and `keep_count` args in `deploy/prune_releases.sh`), issue closed; follow-up #41 opened for restricting the rollback one-liner in `deploy/README.md` to 14-digit timestamped releases.
 
 ## In progress
 
-- Issue **#23** ("Prune old warehouse releases on the VPS"): PR **#40** open on `issue-23-prune-releases`, awaiting review.
+- None. All queued issues in `issues` are processed.
 
 ## Next step
 
-- Review and merge PR **#40** (`issue-23-prune-releases` into `agents/open-sources`) as `REVIEWER`, then close issue **#23**.
+- Done. Remaining open items are owner decisions listed below and follow-ups (#34, #36, #38, #41).
 
 ## Open questions / decisions taken
 
