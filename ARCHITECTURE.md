@@ -31,7 +31,7 @@ das ADR den **Betriebsteil**.
 
 | Layer | Zweck | Beispiel | Technik |
 |-------|-------|----------|---------|
-| **raw (Landing)** | Rohantwort unveraendert ablegen, `asof`-versioniert | `data/raw/eurostat/prc_hicp_manr/2026-07-23.json` | Python-Extractor schreibt Datei |
+| **raw (Landing)** | Rohantwort unveraendert ablegen, `asof`-versioniert | `data/raw/eurostat/prc_hicp_minr/2026-07-23.json` | Python-Extractor schreibt Datei |
 | **raw_\*** (DuckDB) | 1:1-Einlesen der Rohdatei in DuckDB | `raw_eurostat_hicp` | `read_json_auto` / `read_csv_auto` / `read_xlsx` |
 | **stg_\*** | typisiert, umbenannt, ein Satz pro Beobachtung, einheitliches Schema | `stg_eurostat_hicp` | SQL (`sqlfluff`-formatiert) |
 | **mart_\*** | quellenuebergreifend, analysebereit | `mart_indicators`, `dim_indicator` | SQL |

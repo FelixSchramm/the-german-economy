@@ -12,8 +12,7 @@ ILO-Arbeitslosigkeit und Maastricht-Fiskaldaten.
 
 | Indikator | Dataset-Code | Frequenz |
 |-----------|--------------|----------|
-| HVPI, Jahresrate | `prc_hicp_manr` | monatlich |
-| HVPI, Index | `prc_hicp_midx` | monatlich |
+| HVPI, Index und Veränderungsraten | `prc_hicp_minr` | monatlich |
 | BIP (VGR, Volumen) | `namq_10_gdp` | quartalsweise |
 | Arbeitslosenquote (ILO) | `une_rt_m` | monatlich |
 | Erwerbstätigkeit | `namq_10_a10_e` | quartalsweise |
@@ -23,6 +22,10 @@ ILO-Arbeitslosigkeit und Maastricht-Fiskaldaten.
 
 Filter auf Deutschland über `geo=DE`.
 
+`prc_hicp_manr` ist eingestellt und endet mit 2025-12. Nachfolger ist
+`prc_hicp_minr` (ECOICOP 2): Die Dimension heißt `coicop18` (statt `coicop`), der
+Gesamtindex `TOTAL` (statt `CP00`).
+
 ## Zugriff / API
 
 - **Base URL:** `https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/`
@@ -30,7 +33,7 @@ Filter auf Deutschland über `geo=DE`.
 - **Formate:** JSON-stat 2.0 (empfohlen), SDMX-CSV, SDMX-ML
 - **Beispiel (HVPI Jahresrate, DE):**
   ```
-  https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_manr?format=JSON&geo=DE&coicop=CP00
+  https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?format=JSON&geo=DE&coicop18=TOTAL&unit=RCH_A
   ```
 - **Auth:** keine
 - **Doku:** <https://ec.europa.eu/eurostat/web/user-guides/data-browser/api-data-access/api-getting-started/api>
@@ -56,7 +59,7 @@ Siehe [`ARCHITECTURE.md`](../../ARCHITECTURE.md). Konkret:
    `config/eurostat.yml` die JSON-stat-Antwort ziehen und unter
    `data/raw/eurostat/<code>/<asof>.json` ablegen.
 2. **raw** `read_json_auto` → `raw_eurostat_<code>` (JSON-stat entpacken:
-   Dimensionen `geo`, `time`, ggf. `coicop`/`unit`).
+   Dimensionen `geo`, `time`, ggf. `coicop18`/`unit`).
 3. **stg** `sql/staging/stg_eurostat.sql`: JSON-stat-Würfel zu langem Format
    auffalten, auf Ziel-Schema mappen (`source='eurostat'`, `indicator_id` je
    Dataset+Filter).
