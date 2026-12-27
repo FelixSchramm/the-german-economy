@@ -1,7 +1,7 @@
 ---
-next_role: REVIEWER
-current_issue: 7
-current_pr: 37
+next_role: WORKER
+current_issue: 24
+current_pr: null
 integration_branch: agents/open-sources
 issues: [2, 3, 1, 6, 7, 24, 23]
 ---
@@ -17,14 +17,15 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 - Issue **#3** (Bundesbank SDMX): PR #32 merged without review changes, live run confirmed, issue closed.
 - Issue **#1** (Eurostat): PR #33 merged, two live runs repeated in review, values match the Eurostat releases, issue closed.
 - Issue **#6** (ifo): PR #35 merged (fallback only on 404, non-XLSX responses rejected). The live check was not possible, so #6 is **open on purpose**, as its relay scope asks.
+- Issue **#7** (ZEW): PR #37 merged (review fix `93c3c25` anchored `_HREF` against prefixed attributes like `data-href`), live run confirmed in review, issue closed; follow-up #38 opened for the dead link in `data-sources/02-fruehindikatoren-stimmung.md`.
 
 ## In progress
 
-- Issue **#7** (ZEW): PR #37 opened from `issue-7-zew-workbook-link` (awaiting review). Live extraction and build verified against the 2026-12-15 release (`zew_erwartungen`: 24.0, `zew_lage`: -38.1, 421 rows each).
+- None.
 
 ## Next step
 
-- Review and merge PR #37 (#7) as `REVIEWER`, then close #7 manually (PR targets `agents/open-sources`). Note that the old topic URL (`zew-konjunkturerwartungen`) returns 404; `data-sources/02-fruehindikatoren-stimmung.md` was left untouched to keep PR #37 surgical.
+- Start issue **#24** ("Point the deploy step at the Compose file explicitly") as `WORKER` on a branch off `agents/open-sources`.
 
 ## Open questions / decisions taken
 
