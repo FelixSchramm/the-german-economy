@@ -1,9 +1,9 @@
 """Extract-Modul fuer die ZEW-Konjunkturerwartungen (XLSX, kein API).
 
 Es gibt kein stabiles URL-Muster: Der aktuelle Datei-Link wird von der
-Themenseite gescrapt (leichtes HTML-Parsing) und die XLSX heruntergeladen. Die
-Datei wird je konfigurierter Reihe unter ``data/raw/zew/<indicator_id>/<asof>.xlsx``
-abgelegt.
+Themenseite gescrapt (leichtes HTML-Parsing), ueber den konfigurierten Dateinamen
+ausgewaehlt und die XLSX heruntergeladen. Die Datei wird je konfigurierter Reihe
+unter ``data/raw/zew/<indicator_id>/<asof>.xlsx`` abgelegt.
 
 Doku der Quelle: ``sources/zew-konjunkturerwartungen/README.md``.
 """
@@ -12,8 +12,10 @@ from __future__ import annotations
 
 import re
 from datetime import date
+from io import BytesIO
 from pathlib import Path
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
+from zipfile import is_zipfile
 
 import yaml
 
@@ -21,8 +23,8 @@ from pipeline.extract._common import http_get, raw_path
 
 SOURCE = "zew"
 
-#: Findet href-Ziele, die auf .xlsx zeigen (einfaches, robustes HTML-Scraping).
-_XLSX_HREF = re.compile(r'href=["\']([^"\']+\.xlsx)["\']', re.IGNORECASE)
+#: Findet alle href-Ziele (einfaches HTML-Scraping).
+_HREF = re.compile(r'href=["\']([^"\']+)["\']', re.IGNORECASE)
 
 
 def load_config(config_path: Path) -> dict:
@@ -35,21 +37,27 @@ def load_config(config_path: Path) -> dict:
         return yaml.safe_load(handle)
 
 
-def find_xlsx_link(html: str, base_url: str) -> str:
-    """Extrahiert den ersten XLSX-Link aus dem HTML der Themenseite.
+def find_xlsx_link(html: str, base_url: str, file_name: str) -> str:
+    """Findet den Link auf die erwartete XLSX-Datei im HTML der Themenseite.
+
+    Verglichen wird der Dateiname im URL-Pfad; ein Query-String (``?v=...``)
+    bleibt fuer den Download erhalten.
 
     :param html: HTML-Inhalt der Themenseite.
     :param base_url: Basis-URL zum Aufloesen relativer Links.
+    :param file_name: Dateiname der erwarteten Arbeitsmappe.
     :return: Absolute URL der XLSX-Datei.
-    :raises ValueError: Wenn kein XLSX-Link gefunden wird (Layout geaendert).
+    :raises ValueError: Wenn kein oder mehr als ein Ziel passt (Layout geaendert).
     """
-    match = _XLSX_HREF.search(html)
-    if match is None:
+    urls = (urljoin(base_url, href) for href in _HREF.findall(html))
+    matches = sorted({url for url in urls if urlsplit(url).path.rsplit("/", 1)[-1] == file_name})
+    if len(matches) != 1:
         raise ValueError(
-            "Kein XLSX-Link auf der ZEW-Themenseite gefunden (Layout geaendert?). "
-            "Ggf. IWH-Spiegel als sekundaere Quelle nutzen."
+            f"Erwartet genau einen Link auf '{file_name}' auf der ZEW-Themenseite, "
+            f"gefunden: {matches or 'keinen'} (Layout geaendert?). "
+            "Manueller Weg: sources/zew-konjunkturerwartungen/README.md."
         )
-    return urljoin(base_url, match.group(1))
+    return matches[0]
 
 
 def extract(config_path: Path, asof: date | None = None) -> list[Path]:
@@ -58,13 +66,19 @@ def extract(config_path: Path, asof: date | None = None) -> list[Path]:
     :param config_path: Pfad zur ``zew.yml``.
     :param asof: Abrufdatum (Versionsstand); Standard ist heute.
     :return: Liste der geschriebenen Rohdatei-Pfade.
+    :raises ValueError: Wenn der Link fehlt oder mehrdeutig ist oder die Antwort
+        keine XLSX-Datei ist.
     """
     asof = asof or date.today()
     config = load_config(config_path)
 
-    page = http_get(config["topic_url"]).text
-    link = find_xlsx_link(page, config["topic_url"])
+    page = http_get(config["topic_url"])
+    # The configured address redirects, so relative links resolve against the final URL.
+    link = find_xlsx_link(page.text, page.url, config["workbook_file"])
     content = http_get(link).content
+    # A bot check can answer 200 with HTML; an XLSX file is always a ZIP archive.
+    if not is_zipfile(BytesIO(content)):
+        raise ValueError(f"Keine XLSX-Datei unter {link}")
 
     written: list[Path] = []
     for series in config["series"]:

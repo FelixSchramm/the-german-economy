@@ -252,7 +252,12 @@ def _cell_to_period(cell) -> str | None:
 
 
 def _read_xlsx_series(
-    path: Path, sheet: str | None, first_data_row: int, time_col: str, value_col: str
+    path: Path,
+    sheet: str | None,
+    first_data_row: int,
+    time_col: str,
+    value_col: str,
+    header: str | None = None,
 ) -> list[tuple[str, float | None]]:
     """Liest (Periode, Wert)-Paare aus einer XLSX-Reihe.
 
@@ -261,12 +266,25 @@ def _read_xlsx_series(
     :param first_data_row: Erste Datenzeile (1-basiert).
     :param time_col: Spaltenbuchstabe der Zeitspalte, z. B. ``A``.
     :param value_col: Spaltenbuchstabe der Wertspalte, z. B. ``B``.
+    :param header: Erwartete Ueberschrift der Wertspalte in der Zeile vor den
+        Daten; ``None`` prueft nicht.
     :return: Liste aus ``(period_label, value)``; Zeilen ohne Periode entfallen.
+    :raises ValueError: Wenn die Ueberschrift abweicht.
     """
     workbook = load_workbook(path, read_only=True, data_only=True)
     worksheet = workbook[sheet] if sheet else workbook.active
     time_idx = column_index_from_string(time_col) - 1
     value_idx = column_index_from_string(value_col) - 1
+
+    # Columns are addressed by letter; a moved column must not load as another series.
+    if header is not None:
+        head = next(worksheet.iter_rows(min_row=first_data_row - 1, values_only=True), ())
+        found = head[value_idx] if value_idx < len(head) else None
+        if found != header:
+            raise ValueError(
+                f"{path}: Spalte {value_col} hat die Ueberschrift {found!r}, "
+                f"erwartet {header!r} (Layout geaendert?)."
+            )
 
     rows: list[tuple[str, float | None]] = []
     for row in worksheet.iter_rows(min_row=first_data_row, values_only=True):
@@ -310,7 +328,9 @@ def _load_raw_xlsx(con: duckdb.DuckDBPyConnection, source: str, config: dict, as
                 f"python pipeline/run.py --source {source}"
             )
         file_asof = _file_asof(raw_file, asof)
-        pairs = _read_xlsx_series(raw_file, sheet, first_data_row, time_col, entry["value_col"])
+        pairs = _read_xlsx_series(
+            raw_file, sheet, first_data_row, time_col, entry["value_col"], entry.get("header")
+        )
         # executemany rejects an empty list; check_coverage reports such a series.
         if pairs:
             con.executemany(
