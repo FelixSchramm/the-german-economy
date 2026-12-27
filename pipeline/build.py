@@ -366,7 +366,7 @@ def _eurostat_series_key(entry: dict) -> str:
     """Bildet den ``source_series_key`` einer Eurostat-Reihe (Code + Filter).
 
     :param entry: Reihen-Eintrag aus ``eurostat.yml``.
-    :return: Lesbarer Quell-Schluessel, z. B. ``prc_hicp_manr?coicop=CP00``.
+    :return: Lesbarer Quell-Schluessel, z. B. ``prc_hicp_minr?coicop18=TOTAL``.
     """
     params = entry.get("params", {})
     filter_str = "&".join(f"{key}={value}" for key, value in params.items())

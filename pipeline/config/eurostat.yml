@@ -10,8 +10,9 @@
 base_url: https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/
 
 series:
+  # prc_hicp_manr ends at 2025-12; Eurostat replaced it with prc_hicp_minr (ECOICOP 2).
   - indicator_id: hicp_manr_de
-    dataset_code: prc_hicp_manr
+    dataset_code: prc_hicp_minr
     indicator_name: "HVPI, Jahresrate (Deutschland)"
     geo: DE
     unit: "%"
@@ -19,7 +20,7 @@ series:
     update_rhythm: monthly
     description: "Harmonisierter Verbraucherpreisindex, Veraenderung zum Vorjahresmonat"
     params:
-      coicop: CP00
+      coicop18: TOTAL
       unit: RCH_A
 
   # CLV_PCH_PRE is kept so the published values do not change; only the labels were
@@ -61,6 +62,6 @@ series:
     description: "Produktion im Produzierenden Gewerbe, saison- und kalenderbereinigt"
     params:
       nace_r2: B-D
-      indic_bt: PROD
+      indic_bt: PRD
       unit: I21
       s_adj: SCA

@@ -11,12 +11,14 @@ from __future__ import annotations
 import shutil
 from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 
 import duckdb
 import pytest
 import yaml
 
 from pipeline import build as build_module
+from pipeline.extract import eurostat
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -109,3 +111,32 @@ def test_gdp_vol_de_metadata_matches_unit():
     for label in (entry["indicator_name"], entry["description"]):
         assert "prozentuale Veraenderung zum Vorquartal" in label
         assert "index" not in label.lower()
+
+
+def test_extract_requests_keys_eurostat_serves(tmp_path, monkeypatch):
+    """The shipped config requests the HICP and production keys that return data.
+
+    A live run showed that ``prc_hicp_manr`` ends at 2025-12 (replaced by
+    ``prc_hicp_minr``) and that ``indic_bt=PROD`` matches nothing.
+
+    :param tmp_path: pytest temporary directory.
+    :param monkeypatch: pytest monkeypatch (working directory and HTTP call).
+    """
+    requested = {}
+
+    def fake_get(url, params):
+        requested[url.rsplit("/", 1)[1]] = params
+        return SimpleNamespace(text="{}")
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(eurostat, "http_get", fake_get)
+    eurostat.extract(REPO_ROOT / "pipeline" / "config" / "eurostat.yml")
+
+    assert requested["prc_hicp_minr"] == {
+        "format": "JSON",
+        "lang": "EN",
+        "geo": "DE",
+        "coicop18": "TOTAL",
+        "unit": "RCH_A",
+    }
+    assert requested["sts_inpr_m"]["indic_bt"] == "PRD"
