@@ -49,6 +49,12 @@ sechs Monate. Bildet die BIP-Entwicklung eng ab.
 > `time_col` und die `value_col` je Reihe — an einer echten `gsk-d-<YYYYMM>.xlsx`
 > verifizieren (Mehrfach-Header/mehrere Blaetter). Der Transform (Datumszellen →
 > Monatsperioden) ist offline gegen ein Fixture getestet.
+>
+> **Live-Pruefung 2026-12-27: automatisierter Zugriff abgewiesen.** Die XLSX-URL
+> fuer 202612 antwortete mit HTTP 403, die Themenseite mit HTTP 406 bzw. einer
+> Bot-Pruefung ("Client Challenge", HTTP 200). Es wurde keine Datei gelesen; ob das
+> URL-Muster noch gilt, ist offen. Der Extractor faellt nur bei 404 auf den
+> Vormonat zurueck und bricht bei anderen Fehlern sowie bei Nicht-XLSX-Antworten ab.
 
 Siehe [`ARCHITECTURE.md`](../../ARCHITECTURE.md). Konkret:
 
