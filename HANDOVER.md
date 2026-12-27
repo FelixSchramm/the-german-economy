@@ -1,7 +1,7 @@
 ---
-next_role: REVIEWER
-current_issue: 1
-current_pr: 33
+next_role: WORKER
+current_issue: 6
+current_pr: null
 integration_branch: agents/open-sources
 issues: [2, 3, 1, 6, 7, 24, 23]
 ---
@@ -15,19 +15,20 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 - Issue **#2** (ECB, M3 series): PR #30 merged, live run confirmed, issue closed.
 - Issue **#3** (Bundesbank SDMX): PR #32 merged without review changes, live run confirmed, issue closed.
+- Issue **#1** (Eurostat): PR #33 merged, two live runs repeated in review, values match the Eurostat releases, issue closed.
 
 ## In progress
 
-- Issue **#1** (Eurostat): PR #33 open; two live runs passed, values match Eurostat.
+- Nothing.
 
 ## Next step
 
-- Review PR #33 (issue #1) as `REVIEWER`.
+- Start issue **#6** (ifo) as `WORKER`.
 
 ## Open questions / decisions taken
 
 - #3 named `BBDB2` for the balance of payments; `BBFBOPV` is used instead (see `docs/decisions.md`). Open for the owner: is a `BBDB2` series wanted as well?
-- #1: no quality check notices a series that stops updating (the discontinued HICP dataset would have passed). Open for the owner: is a staleness check wanted?
+- #34 (follow-up of #1): no quality check notices a series that stops updating. Open for the owner: is a staleness check wanted?
 
 ## Known pitfalls
 
