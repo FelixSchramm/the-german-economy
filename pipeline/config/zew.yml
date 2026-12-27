@@ -1,20 +1,24 @@
 # ZEW-Konjunkturerwartungen fuer das Warehouse (XLSX, kein API, Scraping).
 #
-# WICHTIG: Kein stabiles URL-Muster — der Extractor scrapt den XLSX-Link von der
-# Themenseite. Das XLSX-Layout (Blatt, erste Datenzeile, Spalten) ist ohne die
-# reale Datei nicht gesichert und an einer heruntergeladenen Datei zu
-# verifizieren. Absicherung/lange Reihen: IWH-Spiegel (siehe Quellen-README).
+# Kein stabiles URL-Muster: Der Extractor sucht auf der Themenseite den Link auf
+# "workbook_file" (der Kurzlink WS99-1 leitet auf die Seite weiter). Link und
+# Layout wurden am 2026-12-27 an der echten Datei geprueft. Manueller Weg bei
+# Ausfall: sources/zew-konjunkturerwartungen/README.md.
 
-topic_url: "https://www.zew.de/das-zew/aktuelles/zew-konjunkturerwartungen"
+topic_url: "https://www.zew.de/WS99-1"
+workbook_file: "konjunktur.xlsx"
 
-# Layout — verifizieren:
-sheet: null
+# Das aktive Blatt ist ein Diagramm, daher ist das Datenblatt fest benannt.
+sheet: data
 first_data_row: 2
 time_col: A
 
+# "header" ist die erwartete Ueberschrift der Wertspalte; bei Abweichung bricht
+# der Build ab, statt eine verschobene Spalte zu laden.
 series:
   - indicator_id: zew_erwartungen
     value_col: B
+    header: "ZEW Indicator of Economic Sentiment Germany, balances"
     indicator_name: "ZEW-Konjunkturerwartungen (Deutschland)"
     geo: DE
     unit: "Saldo"
@@ -24,6 +28,7 @@ series:
 
   - indicator_id: zew_lage
     value_col: C
+    header: "Economic Situation Germany, balances"
     indicator_name: "ZEW-Lageeinschaetzung (Deutschland)"
     geo: DE
     unit: "Saldo"
