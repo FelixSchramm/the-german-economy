@@ -1,7 +1,7 @@
 ---
-next_role: WORKER
+next_role: REVIEWER
 current_issue: 2
-current_pr: null
+current_pr: 30
 integration_branch: agents/open-sources
 issues: [2, 3, 1, 6, 7, 24, 23]
 ---
@@ -17,17 +17,18 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 ## In progress
 
-- (nothing)
+- Issue **#2**: PR #30 (branch `issue-2-ezb-m3`) awaits review.
 
 ## Next step
 
-- Start with issue **#2** as `WORKER`.
+- Review PR #30 as `REVIEWER`.
 
 ## Open questions / decisions taken
 
-- <Record any environment constraints or conservative assumptions taken during autonomous sessions.>
+- (none open; decisions are in `docs/decisions.md`)
 
 ## Known pitfalls
 
 - Never force-push `agents/open-sources`.
 - Issue PRs target `agents/open-sources`, not the default branch; the reviewer closes issues manually after merging.
+- `gh issue view <n>` fails on the Projects (classic) deprecation; use `--json title,body,labels,state`.
