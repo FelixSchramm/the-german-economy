@@ -16,11 +16,14 @@ from datetime import date
 from pathlib import Path
 
 import duckdb
+import pytest
+import requests
 
 from pipeline import build as build_module
-from pipeline.extract import ifo, zew
+from pipeline.extract import _common, ifo, zew
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
+IFO_YML = Path(__file__).resolve().parent.parent / "pipeline" / "config" / "ifo.yml"
 
 IFO_CONFIG = {
     "sheet": None,
@@ -141,3 +144,71 @@ def test_ifo_previous_month_wraps_year():
     """Der Monats-Rueckfall springt ueber den Jahreswechsel korrekt."""
     assert ifo._previous_month(2026, 1) == (2025, 12)
     assert ifo._previous_month(2026, 7) == (2026, 6)
+
+
+def _serve_ifo(monkeypatch, statuses: dict[str, int], body: bytes) -> list[str]:
+    """Replace the network call below ``http_get`` with canned ifo responses.
+
+    :param monkeypatch: pytest monkeypatch (HTTP request and retry pauses).
+    :param statuses: HTTP status per ``YYYYMM``; other months answer 200.
+    :param body: Response body.
+    :return: List that collects the requested ``YYYYMM`` values.
+    """
+    requested = []
+
+    def fake_request(method, url, **kwargs):
+        """Build a real response object so that errors are raised as in production.
+
+        :param method: HTTP method.
+        :param url: Requested URL, ending in ``<YYYYMM>.xlsx``.
+        :param kwargs: Remaining request arguments (unused).
+        :return: Stand-in response.
+        """
+        month = url.removesuffix(".xlsx")[-6:]
+        requested.append(month)
+        response = requests.Response()
+        response.url = url
+        response.status_code = statuses.get(month, 200)
+        response._content = body
+        return response
+
+    monkeypatch.setattr(_common.requests, "request", fake_request)
+    monkeypatch.setattr(_common.time, "sleep", lambda seconds: None)
+    return requested
+
+
+def test_ifo_falls_back_to_previous_month_on_404(tmp_path, monkeypatch):
+    """A 404 for the current month selects the previous month's workbook."""
+    workbook = (FIXTURES / "ifo" / "ifo_klima" / "2026-07-26.xlsx").read_bytes()
+    monkeypatch.chdir(tmp_path)
+    requested = _serve_ifo(monkeypatch, {"202612": 404}, workbook)
+
+    written = ifo.extract(IFO_YML, asof=date(2026, 12, 27))
+
+    assert requested == ["202612", "202611"]
+    assert len(written) == 3
+    assert all(path.read_bytes() == workbook for path in written)
+
+
+@pytest.mark.parametrize("status", [403, 503])
+def test_ifo_other_http_errors_do_not_fall_back(tmp_path, monkeypatch, status):
+    """403 and a persistent 503 fail the run instead of storing an older file."""
+    monkeypatch.chdir(tmp_path)
+    requested = _serve_ifo(monkeypatch, {"202612": status}, b"")
+
+    with pytest.raises(requests.HTTPError, match=str(status)):
+        ifo.extract(IFO_YML, asof=date(2026, 12, 27))
+
+    assert set(requested) == {"202612"}
+    assert not (tmp_path / "data").exists()
+
+
+def test_ifo_rejects_a_response_that_is_not_xlsx(tmp_path, monkeypatch):
+    """An HTML page served with status 200 is not stored as a workbook."""
+    monkeypatch.chdir(tmp_path)
+    _serve_ifo(monkeypatch, {}, b"<html><title>Client Challenge</title></html>")
+
+    with pytest.raises(ValueError, match="XLSX"):
+        ifo.extract(IFO_YML, asof=date(2026, 12, 27))
+
+    assert not (tmp_path / "data").exists()

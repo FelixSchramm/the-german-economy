@@ -11,7 +11,9 @@ Doku der Quelle: ``sources/ifo-geschaeftsklima/README.md``.
 from __future__ import annotations
 
 from datetime import date
+from io import BytesIO
 from pathlib import Path
+from zipfile import is_zipfile
 
 import requests
 import yaml
@@ -48,17 +50,27 @@ def _download_with_fallback(url_template: str, asof: date, fallback_months: int)
     :param asof: Abrufdatum (bestimmt den Startmonat).
     :param fallback_months: Anzahl der Monate, die bei 404 zurueckgegangen wird.
     :return: XLSX-Inhalt als Bytes.
-    :raises requests.HTTPError: Wenn auch nach dem Fallback keine Datei gefunden wird.
+    :raises requests.HTTPError: Sofort bei jedem HTTP-Fehler ausser 404, sonst wenn auch
+        nach dem Fallback keine Datei gefunden wird.
+    :raises ValueError: Wenn die Antwort keine XLSX-Datei ist.
     """
     year, month = asof.year, asof.month
     last_error: requests.HTTPError | None = None
     for _ in range(fallback_months + 1):
         url = url_template.format(yyyymm=f"{year}{month:02d}")
         try:
-            return http_get(url).content
+            content = http_get(url).content
         except requests.HTTPError as error:
+            # Only 404 means "not published"; other errors must not select an older file.
+            if error.response is None or error.response.status_code != 404:
+                raise
             last_error = error
             year, month = _previous_month(year, month)
+        else:
+            # A bot check can answer 200 with HTML; an XLSX file is always a ZIP archive.
+            if not is_zipfile(BytesIO(content)):
+                raise ValueError(f"Keine XLSX-Datei unter {url}")
+            return content
     assert last_error is not None
     raise last_error
 
