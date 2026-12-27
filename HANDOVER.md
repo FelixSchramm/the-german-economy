@@ -1,7 +1,7 @@
 ---
-next_role: WORKER
+next_role: REVIEWER
 current_issue: 7
-current_pr: null
+current_pr: 37
 integration_branch: agents/open-sources
 issues: [2, 3, 1, 6, 7, 24, 23]
 ---
@@ -20,11 +20,11 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 ## In progress
 
-- Nothing. Issue **#7** (ZEW) is next.
+- Issue **#7** (ZEW): PR #37 opened from `issue-7-zew-workbook-link` (awaiting review). Live extraction and build verified against the 2026-12-15 release (`zew_erwartungen`: 24.0, `zew_lage`: -38.1, 421 rows each).
 
 ## Next step
 
-- Implement #7 (ZEW) as `WORKER`. `pipeline/extract/zew.py` still stores the response body unchecked; `pipeline/extract/ifo.py` shows the ZIP check, `_serve_ifo` in `tests/test_xlsx_pipeline.py` how to test HTTP answers offline.
+- Review and merge PR #37 (#7) as `REVIEWER`, then close #7 manually (PR targets `agents/open-sources`). Note that the old topic URL (`zew-konjunkturerwartungen`) returns 404; `data-sources/02-fruehindikatoren-stimmung.md` was left untouched to keep PR #37 surgical.
 
 ## Open questions / decisions taken
 
