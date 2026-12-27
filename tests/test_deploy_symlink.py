@@ -7,7 +7,7 @@ local stand-ins and ``docker`` fails if called, so nothing leaves the machine.
 
 from __future__ import annotations
 
-import importlib
+import importlib.util
 import os
 import subprocess
 import sys
@@ -77,8 +77,11 @@ def _load_deploy_app(db_path: Path, monkeypatch) -> types.ModuleType:
     fake_fastapi.HTTPException = _FakeHTTPException
     monkeypatch.setitem(sys.modules, "fastapi", fake_fastapi)
     monkeypatch.setenv("WAREHOUSE_DB", str(db_path))
-    monkeypatch.delitem(sys.modules, "deploy.app", raising=False)
-    return importlib.import_module("deploy.app")
+    spec = importlib.util.spec_from_file_location("deploy.app", ROOT / "deploy" / "app.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def _write_api_warehouse(path: Path, asof: str, value: float) -> None:
@@ -96,7 +99,8 @@ def _write_api_warehouse(path: Path, asof: str, value: float) -> None:
     )
     con.execute(
         "INSERT INTO dim_indicator VALUES "
-        "('test_ind', 'eurostat', 'Test', 'DE', '%', 'nsa', 'monthly')"
+        "('test_ind', 'eurostat', ?, 'DE', '%', 'nsa', 'monthly')",
+        [f"Test {asof}"],
     )
     con.execute(
         "CREATE TABLE mart_indicators ("
@@ -203,7 +207,7 @@ def test_api_reads_new_release_without_restart(tmp_path, monkeypatch):
                 check=True,
             )
             assert app_module.health()["data_version"] == asof
-            assert app_module.indicators()[0]["indicator_id"] == "test_ind"
+            assert app_module.indicators()[0]["indicator_name"] == f"Test {asof}"
             assert app_module.series("test_ind")["observations"][0]["value"] == value
         finally:
             if old_con is not None:
@@ -211,4 +215,5 @@ def test_api_reads_new_release_without_restart(tmp_path, monkeypatch):
 
     subprocess.run(["bash", "-c", rollback], env=env, check=True)
     assert app_module.health()["data_version"] == "2026-01-15"
+    assert app_module.indicators()[0]["indicator_name"] == "Test 2026-01-15"
     assert app_module.series("test_ind")["observations"][0]["value"] == 1.0
