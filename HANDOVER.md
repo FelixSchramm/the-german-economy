@@ -1,7 +1,7 @@
 ---
-next_role: WORKER
+next_role: REVIEWER
 current_issue: 24
-current_pr: null
+current_pr: 39
 integration_branch: agents/open-sources
 issues: [2, 3, 1, 6, 7, 24, 23]
 ---
@@ -21,11 +21,11 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 ## In progress
 
-- None.
+- Issue **#24** ("Point the deploy step at the Compose file explicitly"): PR #39 (`issue-24-drop-compose-up`) open against `agents/open-sources`.
 
 ## Next step
 
-- Start issue **#24** ("Point the deploy step at the Compose file explicitly") as `WORKER` on a branch off `agents/open-sources`.
+- Review PR #39 for issue **#24** as `REVIEWER`.
 
 ## Open questions / decisions taken
 
