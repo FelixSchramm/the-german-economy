@@ -80,5 +80,7 @@ jobs:
           # ... dann atomar den Symlink umlegen (API oeffnet die DB je Request).
           # Relative link target: the directory is mounted at /data in the API
           # container, where a host path would dangle.
+          # Prune old releases only after the symlink switch succeeds.
           ssh -i ~/.ssh/deploy_key "${DEPLOY_HOST}" \
-            "cd \"${DEPLOY_PATH}\" && ln -sfn \"warehouse.${STAMP}.duckdb\" warehouse.duckdb"
+            "cd \"${DEPLOY_PATH}\" && ln -sfn \"warehouse.${STAMP}.duckdb\" warehouse.duckdb && sh -s -- . 5" \
+            < deploy/prune_releases.sh
