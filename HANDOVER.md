@@ -1,7 +1,7 @@
 ---
-next_role: REVIEWER
-current_issue: 24
-current_pr: 39
+next_role: WORKER
+current_issue: 23
+current_pr: null
 integration_branch: agents/open-sources
 issues: [2, 3, 1, 6, 7, 24, 23]
 ---
@@ -18,14 +18,15 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 - Issue **#1** (Eurostat): PR #33 merged, two live runs repeated in review, values match the Eurostat releases, issue closed.
 - Issue **#6** (ifo): PR #35 merged (fallback only on 404, non-XLSX responses rejected). The live check was not possible, so #6 is **open on purpose**, as its relay scope asks.
 - Issue **#7** (ZEW): PR #37 merged (review fix `93c3c25` anchored `_HREF` against prefixed attributes like `data-href`), live run confirmed in review, issue closed; follow-up #38 opened for the dead link in `data-sources/02-fruehindikatoren-stimmung.md`.
+- Issue **#24** (drop `docker compose up`): PR #39 merged (review fix `41e82c4` avoided `sys.modules["deploy.app"]` leak and varied `indicator_name` across releases in `tests/test_deploy_symlink.py`), issue closed.
 
 ## In progress
 
-- Issue **#24** ("Point the deploy step at the Compose file explicitly"): PR #39 (`issue-24-drop-compose-up`) open against `agents/open-sources`.
+- None.
 
 ## Next step
 
-- Review PR #39 for issue **#24** as `REVIEWER`.
+- Start issue **#23** ("Prune old warehouse releases on the VPS") as `WORKER`.
 
 ## Open questions / decisions taken
 
