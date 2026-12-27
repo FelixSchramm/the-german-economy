@@ -1,9 +1,9 @@
 ---
-next_role: DONE
-current_issue: null
+next_role: WORKER
+current_issue: 2
 current_pr: null
-integration_branch: agents/warehouse-followups
-issues: [17, 16, 19]
+integration_branch: agents/open-sources
+issues: [2, 3, 1, 6, 7, 24, 23]
 ---
 
 # HANDOVER
@@ -13,29 +13,21 @@ Updated after every completed Worker and Reviewer session. Keep it short: settle
 
 ## Done
 
-- #17: PR #26 merged; `uv run --locked ruff check .` works and is clean.
-- #16: PR #27 merged; `check_staging` rejects an `indicator_id` listed more than once.
-- #19: PR #28 merged; a failed build rolls back all changes to `warehouse.duckdb`.
+- (nothing yet — relay initialized)
 
 ## In progress
 
-- None.
+- (nothing)
 
 ## Next step
 
-- None: all issues of this run (#17, #16, #19) are merged into `agents/warehouse-followups`.
+- Start with issue **#2** as `WORKER`.
 
 ## Open questions / decisions taken
 
-- None.
+- <Record any environment constraints or conservative assumptions taken during autonomous sessions.>
 
 ## Known pitfalls
 
-- Never force-push `agents/warehouse-followups`.
-- Issue PRs target `agents/warehouse-followups`, not the default branch; the reviewer closes issues manually after merging.
-- `gh issue view` / `gh pr view` without `--json` fail here (Projects classic deprecation).
-
-## Scope of this run
-
-- Offline tests with synthetic data only: no provider requests, credentials, uploads, deployment or workflow runs.
-- #23 and #24 (VPS deployment) are out of scope.
+- Never force-push `agents/open-sources`.
+- Issue PRs target `agents/open-sources`, not the default branch; the reviewer closes issues manually after merging.
