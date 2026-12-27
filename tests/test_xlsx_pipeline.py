@@ -50,6 +50,16 @@ IFO_CONFIG = {
             "update_rhythm": "monthly",
             "description": "ifo Lage",
         },
+        {
+            "indicator_id": "ifo_erwartung",
+            "value_col": "D",
+            "indicator_name": "ifo Geschaeftserwartungen",
+            "geo": "DE",
+            "unit": "Index 2015=100",
+            "adjustment": "sca",
+            "update_rhythm": "monthly",
+            "description": "ifo Erwartungen",
+        },
     ],
 }
 
@@ -88,7 +98,7 @@ def _place(tmp_path: Path, source: str, indicator_ids: list[str]) -> None:
 def test_ifo_reads_three_columns(tmp_path, monkeypatch):
     """Aus einer XLSX werden mehrere Reihen (Spalten) korrekt gelesen."""
     monkeypatch.chdir(tmp_path)
-    _place(tmp_path, "ifo", ["ifo_klima", "ifo_lage"])
+    _place(tmp_path, "ifo", ["ifo_klima", "ifo_lage", "ifo_erwartung"])
 
     db_path = tmp_path / "warehouse.duckdb"
     build_module.build("ifo", IFO_CONFIG, db_path, asof=date(2026, 7, 26))
@@ -96,12 +106,15 @@ def test_ifo_reads_three_columns(tmp_path, monkeypatch):
     con = duckdb.connect(str(db_path))
     rows = con.execute("""
         SELECT indicator_id, time_period, value, freq
-        FROM mart_indicators WHERE indicator_id IN ('ifo_klima', 'ifo_lage')
+        FROM mart_indicators
         ORDER BY indicator_id, time_period
         """).fetchall()
     con.close()
 
     assert rows == [
+        ("ifo_erwartung", date(2026, 5, 1), 90.9, "M"),
+        ("ifo_erwartung", date(2026, 6, 1), 91.2, "M"),
+        ("ifo_erwartung", date(2026, 7, 1), 90.6, "M"),
         ("ifo_klima", date(2026, 5, 1), 88.5, "M"),
         ("ifo_klima", date(2026, 6, 1), 89.0, "M"),
         ("ifo_klima", date(2026, 7, 1), 88.1, "M"),
