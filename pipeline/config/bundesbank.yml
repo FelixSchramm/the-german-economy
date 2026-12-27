@@ -3,14 +3,14 @@
 # Jede Reihe ist ein voll spezifizierter Series-Key (keine Wildcards), sodass je
 # Rohdatei genau eine Reihe geliefert wird.
 #
-# Aktiv sind die in der Quellen-Doku dokumentierten, sicheren Wechselkurs-Keys
-# (Muster BBEX3 D.<Waehrung>.EUR.BB.AC.000). Zins- und Zahlungsbilanzreihen
-# (BBSIS/BBDB2) haben laut Doku "diverse" Keys, die ohne Live-Zugriff nicht
-# verifizierbar sind; sie sind unten als TODO-Platzhalter vermerkt und vor
-# Aktivierung am Statistikportal zu bestaetigen (Stolperstein aus Issue #3).
+# All keys were verified against the API. Balance of payments is in the BBFBOPV
+# dataflow; per the API metadata BBDB2 holds consolidated financial statements.
+#
+# format must be sdmx_csv: "csv" returns the Bundesbank layout with decimal
+# commas and without the TIME_PERIOD/OBS_VALUE columns.
 
 base_url: https://api.statistiken.bundesbank.de/rest/
-format: csv
+format: sdmx_csv
 
 series:
   - indicator_id: eur_usd_bbk
@@ -33,12 +33,22 @@ series:
     update_rhythm: daily
     description: "Referenzkurs Britisches Pfund je Euro, taeglich"
 
-# TODO (Keys am Statistikportal verifizieren, dann aktivieren):
-#   - indicator_id: umlaufsrendite
-#     flow: BBSIS
-#     key: <zu verifizieren>            # Umlaufsrendite/Zinsen
-#     ...
-#   - indicator_id: leistungsbilanz
-#     flow: BBDB2
-#     key: <zu verifizieren>            # Zahlungs-/Leistungsbilanz
-#     ...
+  - indicator_id: umlaufsrendite_bbk
+    flow: BBSIS
+    key: D.I.UMR.RD.EUR.A.B.A.A.R.A.A._Z._Z.A
+    indicator_name: "Umlaufsrendite inlaendischer Inhaberschuldverschreibungen"
+    geo: DE
+    unit: "%"
+    adjustment: nsa
+    update_rhythm: daily
+    description: "Umlaufsrendite aller inlaendischen Inhaberschuldverschreibungen, Tageswerte"
+
+  - indicator_id: leistungsbilanz_bbk
+    flow: BBFBOPV
+    key: M.N.DE.W1.S1.S1.T.B.CA._Z._Z._Z.EUR._T._X.N.ALL
+    indicator_name: "Leistungsbilanzsaldo Deutschland"
+    geo: DE
+    unit: "Mio. EUR"
+    adjustment: nsa
+    update_rhythm: monthly
+    description: "Saldo der Leistungsbilanz gegenueber allen Laendern, Monatswerte"
