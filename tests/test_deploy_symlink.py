@@ -109,7 +109,7 @@ def _write_api_warehouse(path: Path, asof: str, value: float) -> None:
     con.execute(
         "CREATE TABLE mart_indicators ("
         "indicator_id VARCHAR, source VARCHAR, time_period DATE, "
-        "value DOUBLE, \"asof\" DATE)"
+        'value DOUBLE, "asof" DATE)'
     )
     con.execute(
         "INSERT INTO mart_indicators VALUES "
@@ -257,9 +257,7 @@ def test_prune_keeps_all_when_fewer_than_five(tmp_path):
         (3, {2, 3, 4, 5, 6, 7}),
     ],
 )
-def test_prune_keeps_five_newest_active_and_previous(
-    tmp_path, active_index, expected_kept_indices
-):
+def test_prune_keeps_five_newest_active_and_previous(tmp_path, active_index, expected_kept_indices):
     """Prune keeps the five newest releases plus the active one and its predecessor."""
     _touch_releases(tmp_path, MANY_STAMPS)
     (tmp_path / "warehouse.duckdb").symlink_to(f"warehouse.{MANY_STAMPS[active_index]}.duckdb")
