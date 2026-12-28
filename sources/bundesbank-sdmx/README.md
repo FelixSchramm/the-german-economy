@@ -19,19 +19,23 @@ Wechselkurse.
 | Wechselkurse | `BBEX3` | `D.USD.EUR.BB.AC.000` | täglich |
 | Zinsen/Renditen (u. a. Umlaufsrendite) | `BBSIS` | (diverse) | täglich/monatlich |
 | Bankkredite an Unternehmen/Haushalte | `BBK01` / MFI-Statistik | (diverse) | monatlich |
-| Zahlungs-/Leistungsbilanz | `BBDB2` | (diverse) | monatlich |
+| Zahlungs-/Leistungsbilanz | `BBFBOPV` | (diverse) | monatlich |
 | Geldmengenaggregate (dt. Beitrag) | MFI-Bilanzstatistik | (diverse) | monatlich |
 
 Konkrete Keys über das Statistikportal / die Metadaten-Endpunkte ermitteln.
+`BBDB2` ist **nicht** die Zahlungsbilanz, sondern laut Metadaten die
+Konzernabschlussstatistik.
 
 ## Zugriff / API
 
 - **Base URL:** `https://api.statistiken.bundesbank.de/rest/`
-- **Muster:** `{base}/data/{flowRef}/{key}?format=csv`
-- **Formate:** SDMX-ML 2.1, **SDMX-CSV** (`format=csv`)
+- **Muster:** `{base}/data/{flowRef}/{key}?format=sdmx_csv`
+- **Formate:** SDMX-ML 2.1, **SDMX-CSV** (`format=sdmx_csv`; Semikolon-getrennt,
+  Dezimalpunkt, `.` für fehlende Werte). `format=csv` liefert dagegen das
+  Bundesbank-eigene Layout mit Dezimalkomma und ohne `TIME_PERIOD`/`OBS_VALUE`.
 - **Beispiel (EUR/USD-Referenzkurs, täglich):**
   ```
-  https://api.statistiken.bundesbank.de/rest/data/BBEX3/D.USD.EUR.BB.AC.000?format=csv
+  https://api.statistiken.bundesbank.de/rest/data/BBEX3/D.USD.EUR.BB.AC.000?format=sdmx_csv
   ```
 - **Wildcards:** leere Key-Position = alle (z. B. `D..EUR.BB.AC.000`); `+` = ODER
 - **Metadaten:** `/metadata/...` für Strukturen/Codelisten
@@ -49,10 +53,9 @@ Konkrete Keys über das Statistikportal / die Metadaten-Endpunkte ermitteln.
 > Huelle um den gemeinsamen [`_sdmx.py`](../../pipeline/extract/_sdmx.py)),
 > [`sql/staging/stg_bundesbank.sql`](../../sql/staging/stg_bundesbank.sql). Reihen:
 > [`pipeline/config/bundesbank.yml`](../../pipeline/config/bundesbank.yml).
-> **Hinweis:** Aktiv sind nur die dokumentierten Wechselkurs-Keys (BBEX3). Zins-
-> (BBSIS) und Zahlungsbilanzreihen (BBDB2) haben "diverse" Keys, die ohne
-> Live-Zugriff nicht verifizierbar waren — sie sind in der Config als TODO
-> vermerkt und vor Aktivierung am Statistikportal zu bestaetigen.
+> Aktiv sind zwei Wechselkurse (`BBEX3`), die Umlaufsrendite (`BBSIS`, täglich)
+> und der Leistungsbilanzsaldo (`BBFBOPV`, monatlich, Mio. EUR). Bankkredite sind
+> noch nicht angebunden.
 
 Siehe [`ARCHITECTURE.md`](../../ARCHITECTURE.md). Konkret:
 

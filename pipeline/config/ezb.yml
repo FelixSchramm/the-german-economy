@@ -40,6 +40,16 @@ series:
     update_rhythm: daily
     description: "Euro-Tagesgeldsatz (€STR), gewichteter Durchschnittssatz"
 
+  - indicator_id: ecb_m3_yoy
+    flow: BSI
+    key: M.U2.Y.V.M30.X.I.U2.2300.Z01.A
+    indicator_name: "Geldmenge M3 (Euroraum), Jahreswachstumsrate"
+    geo: EA
+    unit: "%"
+    adjustment: sca
+    update_rhythm: monthly
+    description: "Geldmenge M3, prozentuale Veraenderung zum Vorjahresmonat, saison- und arbeitstaeglich bereinigt"
+
   - indicator_id: eur_usd_ecb
     flow: EXR
     key: D.USD.EUR.SP00.A

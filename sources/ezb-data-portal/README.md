@@ -15,7 +15,7 @@ Leitzinsen, Geldmengen, Wechselkurse, Referenzzinsen.
 | EZB-Leitzins (Hauptrefi) | `FM` | `D.U2.EUR.4F.KR.MRR_FR.LEV` | bei Ratssitzung |
 | EZB-Einlagesatz | `FM` | `D.U2.EUR.4F.KR.DFR.LEV` | bei Ratssitzung |
 | €STR (Tagesgeld) | `EST` | `B.EU000A2X2A25.WT` | täglich |
-| Geldmenge M3 (Euroraum) | `BSI` | `M.U2.Y.V.M30.X.I.U2.2300.Z01.A` | monatlich |
+| Geldmenge M3 (Euroraum), Jahreswachstumsrate | `BSI` | `M.U2.Y.V.M30.X.I.U2.2300.Z01.A` | monatlich |
 | Wechselkurs EUR/USD | `EXR` | `D.USD.EUR.SP00.A` | täglich |
 | Bank-Kreditzinsen | `MIR` | (diverse) | monatlich |
 

@@ -14,6 +14,7 @@ festgelegt. Der Build/Deploy laeuft ueber [`../.github/workflows/etl.yml`](../.g
 | `Dockerfile` | Image der Serving-API (uvicorn) |
 | `docker-compose.yml` | Stack aus API + Caddy fuer den VPS |
 | `Caddyfile` | TLS + Reverse Proxy (Domain via `DOMAIN`) |
+| `prune_releases.sh` | Prunes old `warehouse.<STAMP>.duckdb` releases after a switch |
 | `requirements.txt` | Laufzeit-Abhaengigkeiten der API |
 
 ## Endpunkte
@@ -53,7 +54,10 @@ cd "$DEPLOY_PATH" && ln -sfn "warehouse.<STAMP>.duckdb" warehouse.duckdb
 ```
 
 The link target is a bare file name on purpose: the directory is mounted at
-`/data` inside the API container, where a host path would not exist.
+`/data` inside the API container, where a host path would not exist. Because
+the directory (not the individual file) is mounted and `deploy/app.py` opens
+`WAREHOUSE_DB` read-only on each request, no API restart or `docker compose up`
+is needed after a release switch or rollback.
 
 Roll back to the versioned file before the active one (run on the VPS):
 
@@ -64,6 +68,15 @@ cd "${WAREHOUSE_DIR:-/srv/german-economy/data}" && ln -sfn "$(ls warehouse.*.duc
 Each further run steps back one more release; on the oldest one it changes
 nothing. `readlink warehouse.duckdb` shows the active release. The next ETL run
 switches to its new build again.
+
+After a successful symlink switch, the ETL pipes `deploy/prune_releases.sh`
+over SSH to remove older versioned files. It keeps the five newest
+`warehouse.<STAMP>.duckdb` regular files (14-digit UTC stamp) and always keeps
+the active release and the release immediately before it, so the rollback above
+stays usable even when the active release is older than the five newest. Files
+that do not match that pattern are never deleted, and nothing is deleted if the
+switch fails or if `warehouse.duckdb` does not point to a recognized release
+file.
 
 ## Noch zu erledigen (Betrieb, benoetigt Infrastruktur/Secrets)
 
