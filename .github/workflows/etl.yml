@@ -1,9 +1,10 @@
 # ETL-Orchestrierung ueber GitHub Actions (ADR-0004).
 #
-# Ablauf je Lauf: uv sync -> Build je Quelle (inkl. Qualitaetspruefung, die den
-# Lauf bei Verletzung abbricht) -> Parquet-Export -> optional R2-Upload und
-# rsync/Symlink-Swap auf den VPS. Die Deploy-Schritte laufen nur, wenn die
-# entsprechenden Secrets gesetzt sind.
+# Ablauf je Lauf: uv sync -> Build je Quelle (inkl. Qualitaetspruefung) ->
+# Parquet-Export -> optional R2-Upload und rsync/Symlink-Swap auf den VPS. Die
+# Deploy-Schritte laufen nur, wenn die entsprechenden Secrets gesetzt sind.
+# Eine fehlgeschlagene Quelle haelt die anderen nicht auf; sie behaelt den Stand
+# des aktiven Releases, und der Lauf endet als fehlgeschlagen (#36).
 #
 # Quellen ohne Auth (eurostat, ezb, bundesbank, ifo, zew) laufen immer;
 # Auth-Quellen (destatis, ba) nur, wenn ihre Secrets vorhanden sind.
@@ -43,19 +44,60 @@ jobs:
       - name: Sync dependencies
         run: uv sync
 
-      - name: Build (offene Quellen)
+      # One failing source must not hold back the others (#36). The last step
+      # still marks the run as failed, so that the broken source is noticed.
+      - name: Build every source
+        id: build
         run: |
-          for src in eurostat ezb bundesbank ifo zew; do
-            uv run python pipeline/run.py --source "$src"
+          sources="eurostat ezb bundesbank ifo zew"
+          if [ -n "${DESTATIS_USER}" ]; then sources="${sources} destatis"; fi
+          if [ -n "${BA_API_KEY}" ]; then sources="${sources} ba"; fi
+          built=""
+          failed=""
+          for src in ${sources}; do
+            if uv run python pipeline/run.py --source "${src}"; then
+              built="${built} ${src}"
+            else
+              failed="${failed} ${src}"
+              echo "::error::Source ${src} failed"
+            fi
           done
+          echo "built=${built# }" >> "${GITHUB_OUTPUT}"
+          echo "failed=${failed# }" >> "${GITHUB_OUTPUT}"
+          if [ -z "${built}" ]; then
+            echo "::error::No source could be built, nothing is published"
+            exit 1
+          fi
 
-      - name: Build Destatis (nur mit Secret)
-        if: ${{ env.DESTATIS_USER != '' }}
-        run: uv run python pipeline/run.py --source destatis
+      - name: Set up SSH (nur mit Secret)
+        if: ${{ env.SSH_DEPLOY_KEY != '' }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "${SSH_DEPLOY_KEY}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "${DEPLOY_HOST#*@}" >> ~/.ssh/known_hosts 2>/dev/null
 
-      - name: Build BA (nur mit Secret)
-        if: ${{ env.BA_API_KEY != '' }}
-        run: uv run python pipeline/run.py --source ba
+      # The runner starts without a warehouse, so a failed source would be missing
+      # from the new release. Build on the active release instead: the failed source
+      # keeps its last values and their old asof date. Any error here stops the run
+      # before anything is published.
+      - name: Keep the released data of failed sources (nur mit Secret)
+        if: ${{ steps.build.outputs.failed != '' && env.SSH_DEPLOY_KEY != '' }}
+        env:
+          BUILT: ${{ steps.build.outputs.built }}
+        run: |
+          released=$(ssh -i ~/.ssh/deploy_key "${DEPLOY_HOST}" \
+            "cd \"${DEPLOY_PATH}\" && if [ -L warehouse.duckdb ]; then echo yes; else echo no; fi")
+          if [ "${released}" = "yes" ]; then
+            rm -f warehouse.duckdb
+            rsync -L -e "ssh -i ~/.ssh/deploy_key" \
+              "${DEPLOY_HOST}:${DEPLOY_PATH}/warehouse.duckdb" warehouse.duckdb
+            for src in ${BUILT}; do
+              uv run python pipeline/run.py --source "${src}" --no-extract
+            done
+          else
+            echo "::warning::No release yet, the failed sources are missing from the first one"
+          fi
 
       - name: Upload Parquet nach R2 (nur mit Secret)
         if: ${{ env.R2_ACCESS_KEY_ID != '' }}
@@ -69,10 +111,6 @@ jobs:
       - name: Deploy DuckDB auf VPS (rsync + Symlink-Swap, nur mit Secret)
         if: ${{ env.SSH_DEPLOY_KEY != '' }}
         run: |
-          mkdir -p ~/.ssh
-          echo "${SSH_DEPLOY_KEY}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "${DEPLOY_HOST#*@}" >> ~/.ssh/known_hosts 2>/dev/null
           STAMP=$(date -u +%Y%m%d%H%M%S)
           # Neue Datei unter versioniertem Namen hochladen ...
           rsync -e "ssh -i ~/.ssh/deploy_key" warehouse.duckdb \
@@ -84,3 +122,11 @@ jobs:
           ssh -i ~/.ssh/deploy_key "${DEPLOY_HOST}" \
             "cd \"${DEPLOY_PATH}\" && ln -sfn \"warehouse.${STAMP}.duckdb\" warehouse.duckdb && sh -s -- . 5" \
             < deploy/prune_releases.sh
+
+      - name: Fail the run if a source failed
+        if: ${{ steps.build.outputs.failed != '' }}
+        env:
+          FAILED: ${{ steps.build.outputs.failed }}
+        run: |
+          echo "::error::Failed sources: ${FAILED}"
+          exit 1

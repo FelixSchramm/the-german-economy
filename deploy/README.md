@@ -41,6 +41,18 @@ export WAREHOUSE_DIR=/srv/german-economy/data
 docker compose -f deploy/docker-compose.yml up -d
 ```
 
+### When a source fails
+
+The ETL builds every source, even if one fails. It publishes the result and then
+marks the run as failed, so GitHub reports it. The failed source keeps the values of
+the active release: the ETL downloads that release and rebuilds the successful sources
+on top of it. `/health` shows the older date for the failed source. Three cases differ:
+
+- There is no release yet: the first one goes out without the failed source.
+- Only R2 is configured, no VPS: the Parquet export lacks the failed source.
+- Every source fails, or the active release cannot be fetched or rebuilt: nothing is
+  published.
+
 ### Release switch and rollback
 
 The ETL (GitHub Actions, see the workflow) uploads each build with `rsync` as
